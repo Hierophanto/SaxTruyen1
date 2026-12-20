@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, api } from './helpers.js';
-import { pool } from '../src/db.js';
+import { startServer, api, login } from './helpers.js';
+import { pool, query } from '../src/db.js';
 
 let base, close;
 before(async () => ({ base, close } = await startServer()));
@@ -50,4 +50,66 @@ test('chapter has content, type and neighbours', async () => {
   const last = (await api(base, 'GET', `/api/chapters/${t.chapters.at(-1).id}`)).body;
   assert.equal(last.next_id, null);
   assert.equal(last.prev_id, t.chapters.at(-2).id);
+});
+
+const newTitle = { type: 'book', name: 'Mới', author: 'A', description: 'd', cover_url: '' };
+
+test('only admin can write', async () => {
+  assert.equal((await api(base, 'POST', '/api/titles', { body: newTitle })).status, 401);
+  const userTok = await login(base, 'user', 'user123');
+  assert.equal((await api(base, 'POST', '/api/titles', { token: userTok, body: newTitle })).status, 403);
+  assert.equal((await api(base, 'PUT', '/api/titles/1', { token: userTok, body: newTitle })).status, 403);
+  assert.equal((await api(base, 'DELETE', '/api/titles/1', { token: userTok })).status, 403);
+  assert.equal((await api(base, 'POST', '/api/titles/1/chapters', { token: userTok, body: { number: 9, name: 'x', content: 'x' } })).status, 403);
+  assert.equal((await api(base, 'DELETE', '/api/chapters/1', { token: userTok })).status, 403);
+});
+
+test('admin validation', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  for (const bad of [{ type: 'video' }, { name: '' }, { name: 'x'.repeat(201) }, { author: 'x'.repeat(256) }, { description: 'x'.repeat(5001) }]) {
+    assert.equal((await api(base, 'POST', '/api/titles', { token, body: { ...newTitle, ...bad } })).status, 400, JSON.stringify(bad));
+  }
+  for (const bad of [{ number: 0 }, { number: 'a' }, { name: '' }, { content: '' }]) {
+    const body = { number: 1, name: 'C', content: 'x', ...bad };
+    assert.equal((await api(base, 'POST', '/api/titles/1/chapters', { token, body })).status, 400, JSON.stringify(bad));
+  }
+  assert.equal((await api(base, 'PUT', '/api/titles/999999', { token, body: newTitle })).status, 404);
+  assert.equal((await api(base, 'DELETE', '/api/titles/999999', { token })).status, 404);
+  assert.equal((await api(base, 'POST', '/api/titles/999999/chapters', { token, body: { number: 1, name: 'C', content: 'x' } })).status, 404);
+  assert.equal((await api(base, 'PUT', '/api/chapters/999999', { token, body: { number: 1, name: 'C', content: 'x' } })).status, 404);
+  assert.equal((await api(base, 'DELETE', '/api/chapters/999999', { token })).status, 404);
+});
+
+test('admin CRUD title + chapter, delete cascades', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  const created = await api(base, 'POST', '/api/titles', { token, body: newTitle });
+  assert.equal(created.status, 201);
+  const { id } = created.body;
+  const renamed = { ...newTitle, name: 'Đổi tên' };
+  assert.equal((await api(base, 'PUT', `/api/titles/${id}`, { token, body: renamed })).status, 200);
+  assert.equal((await api(base, 'GET', `/api/titles/${id}`)).body.name, 'Đổi tên');
+
+  const ch = await api(base, 'POST', `/api/titles/${id}/chapters`, { token, body: { number: 1, name: 'C1', content: 'Nội dung' } });
+  assert.equal(ch.status, 201);
+  assert.equal((await api(base, 'PUT', `/api/chapters/${ch.body.id}`, { token, body: { number: 1, name: 'C1b', content: 'Mới' } })).status, 200);
+  const read = (await api(base, 'GET', `/api/chapters/${ch.body.id}`)).body;
+  assert.equal(read.name, 'C1b');
+  assert.equal(read.content, 'Mới');
+
+  const userTok = await login(base, 'user', 'user123');
+  const c = await api(base, 'POST', `/api/titles/${id}/comments`, { token: userTok, body: { name: 'u', email: 'u@x', content: 'ok', rating: 4 } });
+  assert.equal(c.status, 201);
+
+  assert.equal((await api(base, 'DELETE', `/api/titles/${id}`, { token })).status, 204);
+  assert.equal((await api(base, 'GET', `/api/titles/${id}`)).status, 404);
+  assert.equal((await api(base, 'GET', `/api/chapters/${ch.body.id}`)).status, 404);
+  const [orphans] = await query('SELECT COUNT(*) n FROM comments WHERE title_id = ?', [id]);
+  assert.equal(orphans.n, 0);
+});
+
+test('admin deletes a chapter', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  const ch = await api(base, 'POST', '/api/titles/1/chapters', { token, body: { number: 99, name: 'Tạm', content: '/images/page-1.svg' } });
+  assert.equal((await api(base, 'DELETE', `/api/chapters/${ch.body.id}`, { token })).status, 204);
+  assert.equal((await api(base, 'GET', `/api/chapters/${ch.body.id}`)).status, 404);
 });
