@@ -42,6 +42,7 @@ CREATE TABLE chapters (
   name VARCHAR(200) NOT NULL,
   content MEDIUMTEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY (title_id, number), -- keeps prev/next navigation unambiguous
   FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

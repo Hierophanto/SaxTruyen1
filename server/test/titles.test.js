@@ -113,3 +113,11 @@ test('admin deletes a chapter', async () => {
   assert.equal((await api(base, 'DELETE', `/api/chapters/${ch.body.id}`, { token })).status, 204);
   assert.equal((await api(base, 'GET', `/api/chapters/${ch.body.id}`)).status, 404);
 });
+
+test('duplicate chapter number in a title is 409', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  const body = { number: 1, name: 'Trùng', content: '/images/page-1.svg' };
+  assert.equal((await api(base, 'POST', '/api/titles/1/chapters', { token, body })).status, 409);
+  const ch2 = (await api(base, 'GET', '/api/titles/1')).body.chapters[1];
+  assert.equal((await api(base, 'PUT', `/api/chapters/${ch2.id}`, { token, body })).status, 409);
+});

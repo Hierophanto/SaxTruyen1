@@ -20,10 +20,11 @@ Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
 ```
 cd server
 npm install
-cp .env.example .env        # then set DB_PASS (and edit .env.test for the test DB)
+cp .env.example .env        # then set DB_PASS
+cp .env.example .env.test   # then set DB_PASS and DB_NAME=saxtruyen_test (tests wipe this DB)
 npm run seed                # creates DB "saxtruyen" + sample data
 npm start                   # http://localhost:3000
-npm test                    # runs against DB "saxtruyen_test" (.env.test)
+npm test                    # refuses to run unless DB_NAME ends in _test
 ```
 
 Sample logins: `admin / admin123` (admin), `user / user123` (user).

@@ -31,3 +31,13 @@ test('unknown api route is JSON 404', async () => {
   assert.equal(r.status, 404);
   assert.ok(r.body.error);
 });
+
+test('test harness refuses a non-test database', async () => {
+  const saved = process.env.DB_NAME;
+  process.env.DB_NAME = 'saxtruyen';
+  try {
+    await assert.rejects(startServer(), /non-test/);
+  } finally {
+    process.env.DB_NAME = saved;
+  }
+});

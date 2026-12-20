@@ -26,7 +26,7 @@ export function createApp() {
   // Let the DB enforce existence/uniqueness instead of pre-checking in each route.
   const dbErrors = {
     ER_NO_REFERENCED_ROW_2: [404, 'Not found'], // insert under a title that doesn't exist
-    ER_DUP_ENTRY: [409, 'Username taken'], // users.username is the only UNIQUE column
+    ER_DUP_ENTRY: [409, 'Already exists'], // username taken, or chapter number already used in the title
   };
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

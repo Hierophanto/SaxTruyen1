@@ -3,6 +3,8 @@ import { createApp } from '../src/app.js';
 
 // Re-seeds the test DB, then starts the app on a random free port.
 export async function startServer() {
+  // seed() drops all tables: never let tests touch the real database.
+  if (!process.env.DB_NAME?.endsWith('_test')) throw new Error(`refusing to seed non-test DB "${process.env.DB_NAME}"`);
   await seed();
   const server = createApp().listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
