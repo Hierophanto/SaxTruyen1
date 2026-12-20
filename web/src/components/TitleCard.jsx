@@ -1,0 +1,28 @@
+import StarRating from './StarRating.jsx';
+
+export const TYPE_LABEL = { comic: 'Truyện tranh', book: 'Truyện chữ' };
+
+export function Cover({ title, className = 'cover' }) {
+  return (
+    <div className={className}>
+      {title.cover_url
+        ? <img src={title.cover_url} alt={`Bìa ${title.name}`} loading="lazy" />
+        : <div className="no-cover" aria-label={`Chưa có bìa: ${title.name}`}>📚</div>}
+    </div>
+  );
+}
+
+export default function TitleCard({ title }) {
+  return (
+    <article className="card">
+      <a href={`#/title/${title.id}`}>
+        <div className="card-cover">
+          <Cover title={title} />
+          <span className={`badge badge-${title.type}`}>{TYPE_LABEL[title.type]}</span>
+        </div>
+        <h3 className="card-title">{title.name}</h3>
+        <StarRating value={title.avg_rating} />
+      </a>
+    </article>
+  );
+}
