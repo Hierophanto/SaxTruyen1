@@ -3,6 +3,8 @@ import path from 'node:path';
 import { loadUser } from './auth.js';
 import authRoutes from './routes/auth.js';
 import titleRoutes from './routes/titles.js';
+import commentRoutes from './routes/comments.js';
+import contactRoutes from './routes/contact.js';
 
 export function createApp() {
   const app = express();
@@ -14,6 +16,8 @@ export function createApp() {
   app.use('/api', loadUser);
   app.use('/api/auth', authRoutes);
   app.use('/api', titleRoutes);
+  app.use('/api', commentRoutes);
+  app.use('/api', contactRoutes);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
