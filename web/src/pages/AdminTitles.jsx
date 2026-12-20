@@ -102,7 +102,11 @@ function ChapterEditor({ title, onClose }) {
   const nextNumber = chapters.reduce((max, c) => Math.max(max, c.number), 0) + 1;
 
   async function edit(c) {
-    setEditing(await api(`/api/chapters/${c.id}`));
+    try {
+      setEditing(await api(`/api/chapters/${c.id}`));
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function save(e) {
@@ -136,6 +140,8 @@ function ChapterEditor({ title, onClose }) {
         </div>
       </div>
 
+      {error && <p className="error">{error}</p>}
+
       {editing && (
         <form key={editing.id ?? 'new'} className="form admin-form" onSubmit={save}>
           <div className="form-row">
@@ -146,7 +152,6 @@ function ChapterEditor({ title, onClose }) {
             <textarea name="content" required rows={10} defaultValue={editing.content}
               placeholder={title.type === 'comic' ? 'Mỗi dòng một đường dẫn ảnh, VD: /images/page-1.svg' : 'Nội dung chương (cách đoạn bằng một dòng trống)'} />
           </label>
-          {error && <p className="error">{error}</p>}
           <div className="form-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Huỷ</button>
             <button className="btn btn-primary">Lưu chương</button>

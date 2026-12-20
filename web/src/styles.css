@@ -12,7 +12,7 @@
   --danger: #e5484d;
   --success: #30a46c;
   --radius: 6px;
-  --topbar-h: 56px;
+  --topbar-h: 103px; /* mobile: logo row + search row; 56px from 800px */
   --side-w: 240px;
 }
 
@@ -199,6 +199,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 
 /* ---------- Tablet: >= 800px ---------- */
 @media (min-width: 800px) {
+  :root { --topbar-h: 56px; }
   .topbar { flex-wrap: nowrap; padding: 8px 20px; }
   .search { order: 0; flex: 0 1 420px; margin-left: 24px; }
   .username { display: inline; }
@@ -383,7 +384,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 }
 
 /* =================== Admin =================== */
-.admin section { scroll-margin-top: calc(var(--topbar-h) + 12px); }
+.admin section { scroll-margin-top: calc(var(--topbar-h) + 60px); } /* top bar + sticky admin nav */
 .admin-nav { position: sticky; top: var(--topbar-h); z-index: 5; display: flex; gap: 6px; overflow-x: auto; margin: 0 -12px 8px; padding: 8px 12px; background: var(--bg); }
 .admin-nav a { padding: 6px 12px; border-radius: 99px; background: var(--surface); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
 .admin-nav a:hover { background: var(--accent); }
