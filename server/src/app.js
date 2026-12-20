@@ -23,10 +23,16 @@ export function createApp() {
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
+  // Let the DB enforce existence/uniqueness instead of pre-checking in each route.
+  const dbErrors = {
+    ER_NO_REFERENCED_ROW_2: [404, 'Not found'], // insert under a title that doesn't exist
+    ER_DUP_ENTRY: [409, 'Username taken'], // users.username is the only UNIQUE column
+  };
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    if (!err.status) console.error(err);
-    res.status(err.status ?? 500).json({ error: err.status ? err.message : 'Server error' });
+    const [status, error] = dbErrors[err.code] ?? (err.status ? [err.status, err.message] : [500, 'Server error']);
+    if (status === 500) console.error(err);
+    res.status(status).json({ error });
   });
   return app;
 }

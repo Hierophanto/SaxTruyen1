@@ -1,28 +1,22 @@
 import { Router } from 'express';
 import { query } from '../db.js';
 import { hashPassword, verifyPassword, createSession, requireUser } from '../auth.js';
-import { checkText, isEmail } from '../validate.js';
+import { textError, isEmail } from '../validate.js';
 
 const router = Router();
 const COOKIE = 'HttpOnly; SameSite=Lax; Path=/';
 
+// Duplicate username -> ER_DUP_ENTRY -> 409 (handled in app.js).
 router.post('/register', async (req, res) => {
-  const { username, email, password } = req.body ?? {};
-  const name = checkText(username, 50);
-  if (!name || name.length < 3) return res.status(400).json({ error: 'Username must be 3-50 characters' });
-  if (!isEmail(email)) return res.status(400).json({ error: 'Invalid email' });
-  if (typeof password !== 'string' || password.length < 6) {
-    return res.status(400).json({ error: 'Password must be at least 6 characters' });
-  }
-  try {
-    const result = await query('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)', [
-      name, email.trim(), hashPassword(password),
-    ]);
-    res.status(201).json({ user: { id: result.insertId, username: name, email: email.trim(), role: 'user' } });
-  } catch (err) {
-    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Username taken' });
-    throw err;
-  }
+  const b = req.body ?? {};
+  const error = textError(b, { username: [3, 50], email: [3, 100] })
+    || (!isEmail(b.email) && 'Invalid email')
+    || ((typeof b.password !== 'string' || b.password.length < 6) && 'password must be at least 6 characters');
+  if (error) return res.status(400).json({ error });
+  const result = await query('INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)', [
+    b.username, b.email, hashPassword(b.password),
+  ]);
+  res.status(201).json({ user: { id: result.insertId, username: b.username, email: b.email, role: 'user' } });
 });
 
 router.post('/login', async (req, res) => {

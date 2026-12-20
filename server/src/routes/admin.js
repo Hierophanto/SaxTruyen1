@@ -12,20 +12,12 @@ router.post('/visit', async (req, res) => {
 });
 
 router.get('/admin/stats', requireAdmin, async (req, res) => {
-  const [[stats], top] = await Promise.all([
-    query(`SELECT (SELECT views FROM site_stats WHERE id = 1) AS views,
-                  (SELECT COUNT(*) FROM titles) AS titles,
-                  (SELECT COUNT(*) FROM users) AS users,
-                  (SELECT COUNT(*) FROM comments) AS comments`),
-    query('SELECT id, name, views FROM titles ORDER BY views DESC, id LIMIT 5'),
-  ]);
-  res.json({
-    views: Number(stats.views),
-    titles: Number(stats.titles),
-    users: Number(stats.users),
-    comments: Number(stats.comments),
-    top,
-  });
+  const [stats] = await query(`SELECT (SELECT views FROM site_stats WHERE id = 1) AS views,
+    (SELECT COUNT(*) FROM titles) AS titles,
+    (SELECT COUNT(*) FROM users) AS users,
+    (SELECT COUNT(*) FROM comments) AS comments`);
+  stats.top = await query('SELECT id, name, views FROM titles ORDER BY views DESC, id LIMIT 5');
+  res.json(stats);
 });
 
 router.get('/admin/comments', requireAdmin, async (req, res) => {
@@ -37,10 +29,8 @@ router.get('/admin/comments', requireAdmin, async (req, res) => {
 });
 
 router.delete('/comments/:id', requireAdmin, async (req, res) => {
-  const id = parseId(req.params.id);
-  const result = id ? await query('DELETE FROM comments WHERE id = ?', [id]) : null;
-  if (!result?.affectedRows) return res.status(404).json({ error: 'Not found' });
-  res.status(204).end();
+  const result = await query('DELETE FROM comments WHERE id = ?', [parseId(req.params.id)]);
+  result.affectedRows ? res.status(204).end() : res.status(404).json({ error: 'Not found' });
 });
 
 router.get('/admin/contacts', requireAdmin, async (req, res) => {
