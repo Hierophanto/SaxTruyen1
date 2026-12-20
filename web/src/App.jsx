@@ -6,13 +6,14 @@ import Home from './pages/Home.jsx';
 import TitleDetail from './pages/TitleDetail.jsx';
 import Reader from './pages/Reader.jsx';
 import About from './pages/About.jsx';
+import Admin from './pages/Admin.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
 
 export default function App() {
   const [hash, setHash] = useState(location.hash);
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(undefined); // undefined = not checked yet, null = logged out
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export default function App() {
     };
     window.addEventListener('hashchange', onHashChange);
     api('/api/visit', { method: 'POST' }).catch(() => {}); // site-wide view counter, once per page load
-    api('/api/auth/me').then((d) => setUser(d.user)).catch(() => {});
+    api('/api/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null));
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
@@ -32,6 +33,7 @@ export default function App() {
     title: <TitleDetail id={route.id} user={user} />,
     read: <Reader id={route.id} />,
     about: <About />,
+    admin: <Admin user={user} />,
     login: <Login setUser={setUser} />,
     register: <Register setUser={setUser} />,
   };
