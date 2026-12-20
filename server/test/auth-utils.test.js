@@ -20,4 +20,5 @@ test('parseCookies', () => {
   assert.deepEqual(parseCookies('a=1; sid=abc'), { a: '1', sid: 'abc' });
   assert.deepEqual(parseCookies(undefined), {});
   assert.deepEqual(parseCookies('x=a%20b'), { x: 'a b' });
+  assert.deepEqual(parseCookies('bad=%E0; sid=abc'), { bad: '%E0', sid: 'abc' });
 });

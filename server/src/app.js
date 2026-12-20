@@ -1,5 +1,7 @@
 import express from 'express';
 import path from 'node:path';
+import { loadUser } from './auth.js';
+import authRoutes from './routes/auth.js';
 
 export function createApp() {
   const app = express();
@@ -7,6 +9,9 @@ export function createApp() {
   app.use(express.static(path.join(import.meta.dirname, '../public')));
   // Built website (web/dist) if present, so one port serves everything in the demo.
   app.use(express.static(path.join(import.meta.dirname, '../../web/dist')));
+
+  app.use('/api', loadUser);
+  app.use('/api/auth', authRoutes);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
