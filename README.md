@@ -39,8 +39,20 @@ cd web && npm install && npm run dev      # http://localhost:5173, proxies /api 
 
 ## Mobile
 
+1. Install **Expo Go** on the phone (Play Store / App Store).
+2. Run `ipconfig` on the laptop and copy the Wi-Fi adapter's IPv4 address. Put it in `BASE_URL` in `mobile/src/api.js`, for example `http://192.168.1.5:3000`.
+3. Start the server (`cd server && npm start`), then:
+
 ```
 cd mobile && npm install && npx expo start
 ```
 
-Set `BASE_URL` in `mobile/src/api.js` to the laptop's LAN IP. The phone (Expo Go) and the laptop must be on the same Wi-Fi.
+4. Scan the QR code with Expo Go (Android) or the Camera app (iPhone).
+
+If the phone can't connect ("Không kết nối được máy chủ"):
+
+- Allow Node.js through Windows Defender Firewall on **Private** networks, and make sure the Wi-Fi is set to Private.
+- Keep the phone and the laptop on the same Wi-Fi. Open `http://<IP>:3000/api/titles` in the phone's browser to test.
+- School Wi-Fi often isolates devices from each other. Use the phone's hotspot instead, and update the IP.
+
+`npm test` runs the mobile unit tests. The login is kept in memory, so it is lost when the app restarts.
