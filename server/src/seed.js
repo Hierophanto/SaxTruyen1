@@ -3,7 +3,7 @@ import mysql from 'mysql2/promise';
 import { dbConfig, pool } from './db.js';
 import { hashPassword } from './auth.js';
 
-const pages = (n) => Array.from({ length: n }, (_, i) => `/images/page-${i + 1}.svg`).join('\n');
+const pages = (n) => Array.from({ length: n }, (_, i) => `/images/page-${i + 1}.png`).join('\n');
 
 const lorem = (topic) =>
   `${topic} bắt đầu vào một buổi sáng đầy sương. Mọi người trong làng đều tò mò về những chuyện sắp xảy ra.\n\n` +
@@ -35,7 +35,7 @@ export async function seed() {
     for (const [i, t] of titles.entries()) {
       const [res] = await conn.query(
         'INSERT INTO titles (type, name, author, description, cover_url) VALUES (?, ?, ?, ?, ?)',
-        [t.type, t.name, t.author, t.description, `/images/cover-${i + 1}.svg`],
+        [t.type, t.name, t.author, t.description, `/images/cover-${i + 1}.png`],
       );
       for (let n = 1; n <= t.chapters; n++) {
         await conn.query('INSERT INTO chapters (title_id, number, name, content) VALUES (?, ?, ?, ?)', [

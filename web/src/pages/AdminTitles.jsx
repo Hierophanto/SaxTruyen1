@@ -54,7 +54,7 @@ export default function AdminTitles({ onChange }) {
             </label>
             <label>Tên truyện<input name="name" required maxLength={200} defaultValue={editing.name} /></label>
             <label>Tác giả<input name="author" maxLength={255} defaultValue={editing.author} /></label>
-            <label>Ảnh bìa (URL)<input name="cover_url" maxLength={255} placeholder="VD: /images/cover-1.svg" defaultValue={editing.cover_url} /></label>
+            <label>Ảnh bìa (URL)<input name="cover_url" maxLength={255} placeholder="VD: /images/cover-1.png" defaultValue={editing.cover_url} /></label>
           </div>
           <label>Mô tả<textarea name="description" maxLength={5000} defaultValue={editing.description} /></label>
           {error && <p className="error">{error}</p>}
@@ -150,7 +150,7 @@ function ChapterEditor({ title, onClose }) {
           </div>
           <label>Nội dung
             <textarea name="content" required rows={10} defaultValue={editing.content}
-              placeholder={title.type === 'comic' ? 'Mỗi dòng một đường dẫn ảnh, VD: /images/page-1.svg' : 'Nội dung chương (cách đoạn bằng một dòng trống)'} />
+              placeholder={title.type === 'comic' ? 'Mỗi dòng một đường dẫn ảnh, VD: /images/page-1.png' : 'Nội dung chương (cách đoạn bằng một dòng trống)'} />
           </label>
           <div className="form-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Huỷ</button>

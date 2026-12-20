@@ -22,7 +22,7 @@ test('seed creates sample data', async () => {
 test('seed is repeatable', async () => { await seed(); await seed(); });
 
 test('static images served', async () => {
-  const r = await fetch(base + '/images/cover-1.svg');
+  const r = await fetch(base + '/images/cover-1.png');
   assert.equal(r.status, 200);
 });
 
