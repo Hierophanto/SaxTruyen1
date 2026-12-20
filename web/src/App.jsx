@@ -1,3 +1,38 @@
+import { useEffect, useState } from 'react';
+import { matchRoute } from './lib/router.js';
+import { api } from './lib/api.js';
+import Header from './components/Header.jsx';
+import Login from './pages/Login.jsx';
+import Register from './pages/Register.jsx';
+import NotFound from './pages/NotFound.jsx';
+
 export default function App() {
-  return <main>SaxTruyen</main>;
+  const [hash, setHash] = useState(location.hash);
+  const [user, setUser] = useState(null);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setHash(location.hash);
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    api('/api/visit', { method: 'POST' }).catch(() => {}); // site-wide view counter, once per page load
+    api('/api/auth/me').then((d) => setUser(d.user)).catch(() => {});
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const route = matchRoute(hash);
+  const pages = {
+    login: <Login setUser={setUser} />,
+    register: <Register setUser={setUser} />,
+  };
+
+  return (
+    <>
+      <Header user={user} setUser={setUser} search={search} setSearch={setSearch} />
+      <main className="container">{pages[route.page] ?? <NotFound />}</main>
+      <footer className="footer">© {new Date().getFullYear()} SaxTruyen · Đọc truyện tranh và truyện chữ</footer>
+    </>
+  );
 }
