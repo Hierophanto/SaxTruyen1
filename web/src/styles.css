@@ -369,3 +369,15 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
   .tabs, .chapter-list, .comments, .detail > .muted { grid-column: 1; }
   .reader > .reader-nav { margin: -28px -32px 0; padding: 10px 32px; }
 }
+
+/* =================== About =================== */
+.about { display: grid; gap: 24px; }
+.about-intro p { max-width: 65ch; }
+.contact-info { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.contact-info a { color: var(--accent); }
+.about-form { padding: 20px; border-radius: 10px; background: var(--surface); }
+.about-form input, .about-form textarea { background: var(--bg); }
+
+@media (min-width: 800px) {
+  .about { grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+}

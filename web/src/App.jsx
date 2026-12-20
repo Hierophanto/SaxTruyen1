@@ -5,6 +5,7 @@ import Header from './components/Header.jsx';
 import Home from './pages/Home.jsx';
 import TitleDetail from './pages/TitleDetail.jsx';
 import Reader from './pages/Reader.jsx';
+import About from './pages/About.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -30,6 +31,7 @@ export default function App() {
     home: <Home search={search} type={route.type} />,
     title: <TitleDetail id={route.id} user={user} />,
     read: <Reader id={route.id} />,
+    about: <About />,
     login: <Login setUser={setUser} />,
     register: <Register setUser={setUser} />,
   };
