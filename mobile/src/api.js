@@ -3,19 +3,25 @@
 export const BASE_URL = 'http://192.168.110.178:3000';
 
 // JSON in/out; throws Error with .status (0 = can't reach the server) and a readable message.
-export async function api(path, { method = 'GET', body, token } = {}) {
+// Times out after 10 s: React Native's fetch has no timeout, and a firewall that drops packets would spin ~2 min.
+export async function api(path, { method = 'GET', body, token, timeout = 10000 } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeout);
   let res;
   try {
     res = await fetch(BASE_URL + path, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: ctrl.signal,
     });
   } catch {
     throw Object.assign(new Error(`Không kết nối được máy chủ (${BASE_URL})`), { status: 0 });
+  } finally {
+    clearTimeout(timer);
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);

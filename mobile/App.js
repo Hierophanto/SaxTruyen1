@@ -39,6 +39,7 @@ function UserButton({ navigation }) {
   return user ? (
     <Pressable onPress={() => navigation.openDrawer()} style={styles.userBtn} accessibilityLabel="Tài khoản">
       <Text style={styles.avatar}>{user.username[0].toUpperCase()}</Text>
+      <Text style={{ color: colors.text, fontWeight: '600', maxWidth: 90 }} numberOfLines={1}>{user.username}</Text>
     </Pressable>
   ) : (
     <Pressable onPress={() => navigation.navigate('Login')} style={[styles.userBtn, styles.loginBtn]}>
@@ -106,7 +107,7 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  userBtn: { marginRight: 12 },
+  userBtn: { marginRight: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.accent, color: '#fff', fontWeight: '800', textAlign: 'center', lineHeight: 32, overflow: 'hidden' },
   loginBtn: { backgroundColor: colors.accent, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6 },
   loginText: { color: '#fff', fontWeight: '700' },

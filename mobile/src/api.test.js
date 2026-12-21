@@ -45,6 +45,12 @@ test('network failure names the server', async () => {
   await assert.rejects(api('/api/x'), { status: 0, message: `Không kết nối được máy chủ (${BASE_URL})` });
 });
 
+test('a server that never answers times out as a network failure', async () => {
+  // Like a firewall silently dropping packets: fetch only settles when aborted.
+  globalThis.fetch = (url, { signal }) => new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new Error('aborted'))));
+  await assert.rejects(api('/api/x', { timeout: 20 }), { status: 0 });
+});
+
 test('imageUrl', () => {
   assert.equal(imageUrl('/images/cover-1.png'), `${BASE_URL}/images/cover-1.png`);
   assert.equal(imageUrl('https://x.vn/a.png'), 'https://x.vn/a.png');

@@ -15,6 +15,7 @@ export default function HomeScreen({ navigation }) {
   const [type, setType] = useState('');
 
   const load = useCallback(async () => {
+    setError(''); // retry with no data yet shows the spinner again
     try {
       setTitles(await api('/api/titles'));
       setError('');
