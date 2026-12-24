@@ -38,3 +38,56 @@ test('filter by tag, combined with type, title without tags field', () => {
   assert.deepEqual(ids(filterTitles(titles, '', 'book', 'Hành động')), []);
   assert.deepEqual(ids(filterTitles([{ id: 9, type: 'book', name: 'X' }], '', undefined, 'Hành động')), []);
 });
+
+test('sortTitles: updated (newest chapter first, no chapters last) and az (Vietnamese order)', async () => {
+  const { sortTitles } = await import('./search.js');
+  const list = [
+    { id: 1, name: 'Bé', updated_at: '2026-01-01T00:00:00Z' },
+    { id: 2, name: 'An', updated_at: null },
+    { id: 3, name: 'Ánh', updated_at: '2026-06-01T00:00:00Z' },
+  ];
+  assert.deepEqual(ids(sortTitles(list, 'updated')), [3, 1, 2]);
+  assert.deepEqual(ids(sortTitles(list, 'az')), [2, 3, 1]);
+});
+
+test('tagFilter: every included tag, no excluded tag', async () => {
+  const { tagFilter } = await import('./search.js');
+  const list = [
+    { id: 1, tags: ['A', 'B'] },
+    { id: 2, tags: ['A'] },
+    { id: 3, tags: ['B', 'C'] },
+  ];
+  assert.deepEqual(ids(tagFilter(list)), [1, 2, 3]);
+  assert.deepEqual(ids(tagFilter(list, ['A'])), [1, 2]);
+  assert.deepEqual(ids(tagFilter(list, ['A'], ['B'])), [2]);
+  assert.deepEqual(ids(tagFilter(list, [], ['C'])), [1, 2]);
+});
+
+test('paginate: 24 per page, page clamped', async () => {
+  const { paginate } = await import('./search.js');
+  const items = Array.from({ length: 50 }, (_, i) => i);
+  assert.deepEqual(paginate(items, 3), { items: [48, 49], page: 3, pages: 3 });
+  assert.deepEqual(paginate(items, 1).items.length, 24);
+  assert.equal(paginate(items, 9).page, 3);
+  assert.deepEqual(paginate([], 5), { items: [], page: 1, pages: 1 });
+});
+
+test('filterChapters: by number or accent-insensitive name', async () => {
+  const { filterChapters } = await import('./search.js');
+  const chapters = [
+    { id: 1, number: 1, name: 'Khởi đầu' },
+    { id: 2, number: 12, name: 'Đêm trăng' },
+    { id: 3, number: 2, name: 'Chapter 1 recap' },
+  ];
+  assert.deepEqual(ids(filterChapters(chapters, '')), [1, 2, 3]);
+  assert.deepEqual(ids(filterChapters(chapters, ' 1 ')), [1, 3]);
+  assert.deepEqual(ids(filterChapters(chapters, 'dem')), [2]);
+});
+
+test('sourceLink: MangaDex and Gutenberg credits', async () => {
+  const { sourceLink } = await import('./search.js');
+  assert.deepEqual(sourceLink('mangadex:abc-1'), { label: 'MangaDex', url: 'https://mangadex.org/title/abc-1' });
+  assert.deepEqual(sourceLink('gutenberg:1342'), { label: 'Project Gutenberg', url: 'https://www.gutenberg.org/ebooks/1342' });
+  assert.equal(sourceLink(null), null);
+  assert.equal(sourceLink('other:1'), null);
+});

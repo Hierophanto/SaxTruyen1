@@ -1,4 +1,4 @@
-const SIMPLE = ['about', 'login', 'register', 'library'];
+const SIMPLE = ['about', 'login', 'register', 'library', 'history'];
 const ADMIN_SECTIONS = ['titles', 'comments', 'contacts'];
 
 // "#/title/12" -> { page: 'title', id: 12 }. Anything unknown -> { page: 'notfound' }.
