@@ -60,12 +60,16 @@ export default function Home({ search, type, tag }) {
     ? `Kết quả cho “${search.trim()}”`
     : include.length ? `Thể loại: ${include.join(', ')}` : exclude.length ? 'Lọc theo thể loại' : TYPE_LABEL[type] ?? 'Tất cả truyện';
   const tagCount = include.length + exclude.length;
+  const Heading = filtering ? 'h1' : 'h2';
 
   const browse = (
     <section id="browse">
       <div className="section-head">
-        <h2 className={filtering ? 'browse-title' : 'section-title'}>{heading} <span className="muted result-count">{results.length} truyện</span>
-          {tagCount > 0 && <button className="link-btn" onClick={clearTags}>Bỏ lọc</button>}</h2>
+        {/* A filtered page's main heading is an h1; on the plain home page it's one section among others. */}
+        <Heading className={filtering ? 'browse-title' : 'section-title'}>
+          {heading} <span className="muted result-count">{results.length} truyện</span>
+          {tagCount > 0 && <button className="link-btn" onClick={clearTags}>Bỏ lọc</button>}
+        </Heading>
         <select className="sort" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sắp xếp">
           <option value="new">Mới thêm</option>
           <option value="updated">Mới cập nhật</option>

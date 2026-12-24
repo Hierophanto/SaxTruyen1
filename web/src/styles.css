@@ -374,7 +374,8 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .reader-title { overflow: hidden; color: var(--muted); font-size: 0.85rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .reader-title:hover { color: var(--text); }
 .strip { display: flex; flex-direction: column; align-items: center; margin: 0 -12px; }
-.strip img { width: 100%; max-width: 800px; }
+.strip img { width: 100%; max-width: var(--page-w, 800px); filter: var(--page-filter, none); scroll-margin-top: calc(var(--topbar-h) + 56px); }
+.strip.fit img { max-width: none; }
 .prose { max-width: 70ch; margin: 24px auto; font-size: 1.1rem; line-height: 1.8; }
 .prose p { margin: 0 0 1.1em; }
 .reader-end { margin-top: 24px; }
@@ -493,7 +494,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 
 /* ---------- Latest chapter on cards, browse filters, pages, chapter tools, history ---------- */
 .card-meta { margin: -2px 0 0; color: var(--muted); font-size: 0.78rem; }
-.section-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.section-head h1, .section-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .browse-title { margin: 0 0 12px; font-size: 1.3rem; }
 .result-count { font-size: 0.85rem; font-weight: 400; }
 .filters { margin: 0 0 16px; }
@@ -520,3 +521,19 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .history-chapter { overflow: hidden; color: var(--muted); font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
 .history-chapter:hover { color: var(--accent); }
 .history time { flex: 0 0 auto; font-size: 0.8rem; }
+
+/* ---------- Reader: settings panel, progress bar, page pill ---------- */
+.reader-bar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 8px; margin: 10px 0 8px; }
+.reader-panel summary { padding: 4px 10px; border: 1px solid var(--surface-2); border-radius: var(--radius); font-size: 0.85rem; cursor: pointer; }
+.reader-panel[open] { flex-basis: 100%; }
+.reader-panel[open] summary { display: inline-block; margin-bottom: 8px; }
+.reader-panel .reader-settings { flex-wrap: wrap; justify-content: flex-start; align-items: center; }
+.zoom { display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; }
+.zoom > span { min-width: 64px; text-align: center; }
+.dim { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.dim input { width: 110px; accent-color: var(--accent); }
+.reader-progress { position: fixed; right: 0; bottom: 0; left: 0; z-index: 25; height: 3px; background: rgba(255, 255, 255, 0.08); }
+.reader-progress > div { height: 100%; background: var(--accent); }
+.page-pill { position: fixed; right: 12px; bottom: 12px; z-index: 25; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.75); font-size: 0.85rem; }
+.page-pill select { border: 0; background: none; color: var(--text); font: inherit; }
+.page-pill option { background: var(--surface); }

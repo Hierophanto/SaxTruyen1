@@ -32,11 +32,68 @@ function ChapterNav({ chapter }) {
   );
 }
 
-// Book reading settings, remembered in the browser.
+// Reading settings, remembered in the browser.
 const SIZES = [15, 17, 19, 21, 23];
+const ZOOMS = [60, 80, 100, 120, 150]; // % of the 800px page width
 function loadPrefs() {
-  const defaults = { size: 19, paper: false, saver: false };
+  const defaults = { size: 19, paper: false, saver: false, zoom: 100, fit: false, grey: false, dim: 0 };
   try { return { ...defaults, ...JSON.parse(localStorage.getItem('readerPrefs')) }; } catch { return defaults; }
+}
+
+const toggleFullscreen = () =>
+  document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {});
+
+function FullscreenButton() {
+  const [on, setOn] = useState(!!document.fullscreenElement);
+  useEffect(() => {
+    const sync = () => setOn(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  return <button className="btn btn-ghost btn-sm" onClick={toggleFullscreen}>{on ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button>;
+}
+
+// Thin reading-progress bar; for comics also a "Trang x / n" pill that jumps to a page.
+function Progress({ pages }) {
+  const [pct, setPct] = useState(0);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const max = document.documentElement.scrollHeight - innerHeight;
+      setPct(max > 0 ? Math.min(1, scrollY / max) : 1);
+      let n = 1;
+      document.querySelectorAll('.strip img').forEach((img, i) => { if (img.getBoundingClientRect().top < innerHeight / 2) n = i + 1; });
+      setPage(n);
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    document.addEventListener('load', onScroll, true); // pages loading make the chapter longer
+    return () => {
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+      document.removeEventListener('load', onScroll, true);
+      cancelAnimationFrame(frame);
+    };
+  }, [pages]);
+  const jump = (n) => document.querySelectorAll('.strip img')[n - 1]?.scrollIntoView();
+  return (
+    <>
+      <div className="reader-progress" aria-hidden="true"><div style={{ width: `${pct * 100}%` }} /></div>
+      {pages > 0 && (
+        <label className="page-pill">
+          Trang{' '}
+          <select aria-label="Trang" value={page} onChange={(e) => jump(Number(e.target.value))}>
+            {Array.from({ length: pages }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+          </select>{' '}
+          / {pages}
+        </label>
+      )}
+    </>
+  );
 }
 
 function BookSettings({ prefs, setPrefs }) {
@@ -49,16 +106,37 @@ function BookSettings({ prefs, setPrefs }) {
       <button className="btn btn-ghost btn-sm" onClick={() => setPrefs({ ...prefs, paper: !prefs.paper })}>
         {prefs.paper ? 'Nền tối' : 'Nền giấy'}
       </button>
+      <FullscreenButton />
     </div>
   );
 }
 
 function ComicSettings({ prefs, setPrefs }) {
+  const z = Math.max(0, ZOOMS.indexOf(prefs.zoom));
+  const set = (patch) => setPrefs({ ...prefs, ...patch });
   return (
-    <div className="reader-settings" aria-label="Cài đặt đọc">
-      <button className="btn btn-ghost btn-sm" onClick={() => setPrefs({ ...prefs, saver: !prefs.saver })}>
-        {prefs.saver ? 'Chất lượng cao' : 'Tiết kiệm dữ liệu'}
-      </button>
+    <div className="reader-bar">
+      <details className="reader-panel">
+        <summary>Cài đặt đọc</summary>
+        {/* The labels name the action, so no aria-pressed (it would contradict the label). */}
+        <div className="reader-settings" aria-label="Cài đặt đọc">
+          <button className="btn btn-ghost btn-sm" onClick={() => set({ saver: !prefs.saver })}>
+            {prefs.saver ? 'Chất lượng cao' : 'Tiết kiệm dữ liệu'}
+          </button>
+          <span className="zoom">
+            <button className="btn btn-ghost btn-sm" aria-label="Thu nhỏ" disabled={prefs.fit || z === 0} onClick={() => set({ zoom: ZOOMS[z - 1] })}>−</button>
+            <span>{prefs.fit ? 'Vừa khung' : `${ZOOMS[z]}%`}</span>
+            <button className="btn btn-ghost btn-sm" aria-label="Phóng to" disabled={prefs.fit || z === ZOOMS.length - 1} onClick={() => set({ zoom: ZOOMS[z + 1] })}>+</button>
+          </span>
+          <button className="btn btn-ghost btn-sm" onClick={() => set({ fit: !prefs.fit })}>{prefs.fit ? 'Kích thước gốc' : 'Vừa chiều rộng'}</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => set({ grey: !prefs.grey })}>{prefs.grey ? 'Màu' : 'Đen trắng'}</button>
+          <label className="dim">
+            Làm tối
+            <input type="range" min="0" max="60" step="10" value={prefs.dim} aria-label="Làm tối" onChange={(e) => set({ dim: Number(e.target.value) })} />
+          </label>
+        </div>
+      </details>
+      <FullscreenButton />
     </div>
   );
 }
@@ -93,6 +171,7 @@ export default function Reader({ id, user }) {
     if (!chapter) return;
     function onKey(e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest?.('input, textarea, select')) return;
+      if (e.key === 'f') return toggleFullscreen();
       const target = e.key === 'ArrowLeft' ? chapter.prev_id : e.key === 'ArrowRight' ? chapter.next_id : null;
       if (target) location.hash = `#/read/${target}`;
     }
@@ -103,6 +182,7 @@ export default function Reader({ id, user }) {
   if (error?.status === 404) return <NotFound />;
   if (error) return <p className="error">{error.message}</p>;
   if (!chapter) return <p className="muted">Đang tải...</p>;
+  const pages = chapter.type === 'comic' ? chapterPages(chapter.content) : [];
 
   return (
     <article className="reader">
@@ -110,8 +190,11 @@ export default function Reader({ id, user }) {
       {chapter.type === 'comic' ? (
         <>
           <ComicSettings prefs={prefs} setPrefs={setPrefs} />
-          <div className="strip">
-            {chapterPages(chapter.content).map((p, i) => (
+          <div
+            className={`strip${prefs.fit ? ' fit' : ''}`}
+            style={{ '--page-w': `${8 * prefs.zoom}px`, '--page-filter': `grayscale(${prefs.grey ? 1 : 0}) brightness(${1 - prefs.dim / 100})` }}
+          >
+            {pages.map((p, i) => (
               <img key={i} src={prefs.saver ? p.saver : p.hq} alt={`Trang ${i + 1}`} loading="lazy" />
             ))}
           </div>
@@ -126,6 +209,7 @@ export default function Reader({ id, user }) {
       <div className="reader-end">
         <ChapterNav chapter={chapter} />
       </div>
+      <Progress pages={pages.length} />
     </article>
   );
 }
