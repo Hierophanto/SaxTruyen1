@@ -36,7 +36,9 @@ export default function TitleDetail({ id, user }) {
   if (error) return <p className="error">{error.message}</p>;
   if (!title) return <p className="muted">Đang tải...</p>;
 
-  const first = title.chapters[0]; // the API lists Vietnamese chapters first
+  // Lowest chapter number, Vietnamese on a tie (the API lists vi first): an imported manga's
+  // Vietnamese chapters can start mid-series while English starts at 1.
+  const first = title.chapters.reduce((a, c) => (!a || c.number < a.number ? c : a), null);
   const languages = [...new Set(title.chapters.map((c) => c.language))];
   const chapters = lang ? title.chapters.filter((c) => c.language === lang) : title.chapters;
   const found = filterChapters(chapters, q);

@@ -1,23 +1,29 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, api } from './helpers.js';
+import { startServer, api, login } from './helpers.js';
 import { pool, query } from '../src/db.js';
 
 const UUID = '11111111-1111-1111-1111-111111111111';
 const DOWN = '22222222-2222-2222-2222-222222222222';
 const realFetch = globalThis.fetch;
-const calls = { image: 0, report: 0 };
+const THREE = '33333333-aaaa-4aaa-8aaa-333333333333';
+const calls = { image: 0, report: 0, atHome: {}, unsignalled: 0 };
+let failImage = false;
 
 // Stub MangaDex: at-home page lists, image bytes and the report endpoint. Everything else (our test server) is real.
 globalThis.fetch = async (url, opts) => {
   const u = String(url);
   if (new URL(u).hostname === 'localhost') return realFetch(url, opts); // our test server
+  if (!(opts?.signal instanceof AbortSignal)) calls.unsignalled++;
   if (u.includes(`/at-home/server/${DOWN}`)) throw new TypeError('fetch failed');
   if (u.includes('/at-home/server/')) {
+    const id = u.split('/at-home/server/')[1];
+    calls.atHome[id] = (calls.atHome[id] ?? 0) + 1;
     return Response.json({ result: 'ok', baseUrl: 'https://node.example', chapter: { hash: 'h', data: ['a.png', 'b.png'], dataSaver: ['a.jpg', 'b.jpg'] } });
   }
   if (u.includes('api.mangadex.network/report')) { calls.report++; return new Response('{}'); }
   calls.image++;
+  if (failImage) { failImage = false; return new Response('gone', { status: 500 }); }
   return new Response('PNG!', { headers: { 'content-type': 'image/png', 'x-cache': 'MISS' } });
 };
 
@@ -26,6 +32,7 @@ before(async () => {
   ({ base, close } = await startServer());
   titleId = (await query("INSERT INTO titles (type, name) VALUES ('comic', 'MD test')")).insertId;
   chapterId = (await query("INSERT INTO chapters (title_id, language, number, name, content) VALUES (?, 'en', 1, 'Test', ?)", [titleId, `mangadex:${UUID}`])).insertId;
+  await query("INSERT INTO chapters (title_id, language, number, name, content) VALUES (?, 'en', 3, 'Three', ?)", [titleId, `mangadex:${THREE}`]);
   downId = (await query("INSERT INTO chapters (title_id, language, number, name, content) VALUES (?, 'en', 2, 'Down', ?)", [titleId, `mangadex:${DOWN}`])).insertId;
 });
 after(async () => { globalThis.fetch = realFetch; await close(); await pool.end(); });
@@ -70,4 +77,25 @@ test('MangaDex down → 502', async () => {
 test('title API returns source', async () => {
   await query("UPDATE titles SET source = 'mangadex:abc' WHERE id = ?", [titleId]);
   assert.equal((await api(base, 'GET', `/api/titles/${titleId}`)).body.source, 'mangadex:abc');
+});
+
+test('admin gets the stored marker (?raw=1), even with MangaDex down; others get page lines', async () => {
+  const admin = await login(base, 'admin', 'admin123');
+  assert.equal((await api(base, 'GET', `/api/chapters/${downId}?raw=1`, { token: admin })).body.content, `mangadex:${DOWN}`);
+  assert.equal((await api(base, 'GET', `/api/chapters/${chapterId}?raw=1`, { token: admin })).body.content, `mangadex:${UUID}`);
+  assert.match((await api(base, 'GET', `/api/chapters/${chapterId}?raw=1`)).body.content, /^\/api\/mangadex\//, 'guests ignore raw');
+});
+
+test('every upstream call carries a timeout signal', () => {
+  assert.equal(calls.unsignalled, 0);
+});
+
+test('concurrent misses share one page-list call; a failed image refetches it once', async () => {
+  const many = () => Promise.all(Array.from({ length: 5 }, () => fetch(`${base}/api/mangadex/${THREE}/data/a.png`).then((r) => r.status)));
+  assert.deepEqual(await many(), [200, 200, 200, 200, 200]);
+  assert.equal(calls.atHome[THREE], 1, 'cold cache: one call');
+  failImage = true;
+  assert.equal((await fetch(`${base}/api/mangadex/${THREE}/data/b.png`)).status, 502);
+  assert.deepEqual(await many(), [200, 200, 200, 200, 200]);
+  assert.equal(calls.atHome[THREE], 2, 'after the failure: exactly one refetch');
 });

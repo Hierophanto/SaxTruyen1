@@ -119,7 +119,7 @@ function ChapterEditor({ title, onClose }) {
 
   async function edit(c) {
     try {
-      setEditing(await api(`/api/chapters/${c.id}`));
+      setEditing(await api(`/api/chapters/${c.id}?raw=1`)); // raw: MangaDex chapters stay "mangadex:<id>"
     } catch (err) {
       setError(err.message);
     }

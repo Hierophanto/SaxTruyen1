@@ -97,7 +97,8 @@ router.get('/chapters/:id', async (req, res) => {
   );
   if (!chapter) return notFound(res);
   // Imported MangaDex chapter: swap the marker for proxied page lines (the links expire, so they're never stored).
-  if (chapter.content.startsWith('mangadex:')) {
+  // ?raw=1 (admins) keeps the marker, so editing a chapter's name never saves expiring page links.
+  if (chapter.content.startsWith('mangadex:') && !(req.query.raw && req.user?.role === 'admin')) {
     const uuid = chapter.content.slice('mangadex:'.length);
     try {
       chapter.content = pageLines(uuid, await pageList(uuid));

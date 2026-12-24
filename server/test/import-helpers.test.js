@@ -76,3 +76,20 @@ test('gutenbergChapters names untitled chapters "Chapter N"', () => {
   const text = ['*** START OF X ***', 'CHAPTER I.]', '', chapterText(1), 'CHAPTER II.', '', chapterText(2), 'Chapter 3', '', chapterText(3), '*** END OF X ***'].join('\n');
   assert.deepEqual(gutenbergChapters(text).map((c) => c.name), ['Chapter I', 'Chapter II', 'Chapter 3']);
 });
+
+test('gutenbergChapters: front matter between the contents and chapter 1 becomes "Mở đầu", not a fake chapter', () => {
+  const letters = `Letter 1\n\n${para(120)}`; // > 500 chars, like Frankenstein's letters before Chapter 1
+  const text = ['*** START OF X ***', 'Contents', 'Chapter 1', 'Chapter 2', 'Chapter 3', '', letters, '',
+    'Chapter 1', '', chapterText(1), 'Chapter 2', '', chapterText(2), 'Chapter 3', '', chapterText(3), '*** END OF X ***'].join('\n');
+  const chapters = gutenbergChapters(text);
+  assert.deepEqual(chapters.map((c) => [c.number, c.name]), [[1, 'Mở đầu'], [2, 'Chapter 1'], [3, 'Chapter 2'], [4, 'Chapter 3']]);
+  assert.match(chapters[0].content, /^Contents/);
+  assert.match(chapters[0].content, /Letter 1/);
+  assert.match(chapters[1].content, /End of part 1\.$/);
+});
+
+test('gutenbergChapters keeps a short last chapter (Oz "Home Again" is ~400 chars)', () => {
+  const text = ['*** START OF X ***', 'Chapter I. One', 'Chapter II. Two', 'Chapter III. Home Again', '',
+    'Chapter I. One', '', chapterText(1), 'Chapter II. Two', '', chapterText(2), 'Chapter III. Home Again', '', 'Aunt Em had just come out of the house.', '*** END OF X ***'].join('\n');
+  assert.deepEqual(gutenbergChapters(text).map((c) => c.name), ['One', 'Two', 'Home Again']);
+});

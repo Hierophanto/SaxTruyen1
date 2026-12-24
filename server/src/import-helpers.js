@@ -58,7 +58,7 @@ const unwrap = (text) =>
     .join('\n\n');
 
 const HEADING = /^(?:CHAPTER|Chapter)\s+([IVXLCDM]+|\d+)\b[.:]?\s*(.*)$/;
-const TOC_MAX = 500; // a "chapter" shorter than this is a table-of-contents line
+const FRONT_MIN = 500; // shorter front matter (title page, contents) isn't worth a "Mở đầu" chapter
 const PART = 20_000; // fallback part size in characters
 
 // A Gutenberg plain-text book -> chapters, or ~20,000-char parts when there are no usable CHAPTER headings.
@@ -68,16 +68,24 @@ export function gutenbergChapters(text) {
   const end = lines.findIndex((l) => /^\*\*\* ?END OF/.test(l));
   const body = lines.slice(start + 1, end < 0 ? undefined : end);
 
-  const heads = body.flatMap((l, i) => {
+  const all = body.flatMap((l, i) => {
     const m = l.trim().match(HEADING);
     if (!m) return [];
     const title = m[2].replace(/^[\s.:\]-]+|[\s.\]]+$/g, ''); // "CHAPTER I.]" (illustration caption) -> ""
-    return [{ i, name: (/\p{L}/u.test(title) ? title : `Chapter ${m[1]}`).slice(0, 200) }];
+    return [{ i, key: m[1].toUpperCase(), name: (/\p{L}/u.test(title) ? title : `Chapter ${m[1]}`).slice(0, 200) }];
   });
+  // A number seen twice (contents, then the chapter itself): only its last heading is the chapter.
+  // ponytail: assumes chapters are numbered once through the book (true for the 15 imported novels).
+  const heads = all.filter((h, k) => !all.slice(k + 1).some((later) => later.key === h.key));
   const sections = heads
     .map((h, k) => ({ name: h.name, text: body.slice(h.i + 1, heads[k + 1]?.i ?? body.length).join('\n') }))
-    .filter((s) => s.text.trim().length >= TOC_MAX);
-  if (sections.length >= 3) return sections.map((s, i) => ({ number: i + 1, name: s.name, content: unwrap(s.text) }));
+    .filter((s) => s.text.trim());
+  if (sections.length >= 3) {
+    // Title page, contents, preface, letters...: kept as "Mở đầu" when there's real text before chapter 1.
+    const front = unwrap(body.slice(0, heads[0].i).join('\n'));
+    if (front.length >= FRONT_MIN) sections.unshift({ name: 'Mở đầu', text: front });
+    return sections.map((s, i) => ({ number: i + 1, name: s.name, content: unwrap(s.text) }));
+  }
 
   const parts = [];
   let current = [];
