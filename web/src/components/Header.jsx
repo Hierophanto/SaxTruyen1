@@ -13,6 +13,8 @@ const ICONS = {
   library: <path d="M6 3h12v18l-6-4-6 4z" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5" /></>,
   logout: <path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />,
+  random: <><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></>,
+  history: <><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5" /><path d="M3.5 3.5v5h5M12 7.5V12l3 2" /></>,
 };
 
 const Icon = ({ name, size = 20 }) => (
@@ -30,6 +32,15 @@ export default function Header({ user, setUser, search, setSearch }) {
     await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
     location.hash = '#/';
+  }
+
+  async function randomTitle() {
+    try {
+      const { id } = await api('/api/titles/random');
+      location.hash = `#/title/${id}`;
+    } catch {
+      // no titles yet: nothing to open
+    }
   }
 
   function onSearch(e) {
@@ -60,6 +71,7 @@ export default function Header({ user, setUser, search, setSearch }) {
                 <span><b>{user.username}</b><span className="muted">{user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span></span>
               </div>
               <a href="#/library"><Icon name="library" />Thư viện</a>
+              <a href="#/history"><Icon name="history" />Lịch sử đọc</a>
               {user.role === 'admin' && <a href="#/admin"><Icon name="admin" />Quản trị</a>}
               <button onClick={logout}><Icon name="logout" />Đăng xuất</button>
             </>
@@ -73,12 +85,14 @@ export default function Header({ user, setUser, search, setSearch }) {
       </header>
 
       <div className={`backdrop${open ? ' open' : ''}`} onClick={close} />
-      <nav id="sidemenu" className={`sidemenu${open ? ' open' : ''}`} onClick={(e) => e.target.closest('a') && close()}>
+      <nav id="sidemenu" className={`sidemenu${open ? ' open' : ''}`} onClick={(e) => e.target.closest('a, button') && close()}>
         <p className="side-label">Khám phá</p>
         <a href="#/"><Icon name="home" />Trang chủ</a>
         <a href="#/?type=comic"><Icon name="comic" />Truyện tranh</a>
         <a href="#/?type=book"><Icon name="book" />Truyện chữ</a>
         <a href="#/library"><Icon name="library" />Thư viện</a>
+        <a href="#/history"><Icon name="history" />Lịch sử</a>
+        <button onClick={randomTitle}><Icon name="random" />Ngẫu nhiên</button>
         <p className="side-label">SaxTruyen</p>
         <a href="#/about"><Icon name="info" />Giới thiệu</a>
         {user?.role === 'admin' && <a href="#/admin"><Icon name="admin" />Quản trị</a>}

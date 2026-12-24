@@ -148,15 +148,23 @@ h2 { font-size: 1.2rem; }
   overflow-y: auto;
 }
 .sidemenu.open { transform: none; }
-.sidemenu a {
+.sidemenu a,
+.sidemenu button {
   display: flex;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   align-items: center;
   gap: 12px;
   padding: 9px 12px;
   border-radius: var(--radius);
   font-weight: 500;
 }
-.sidemenu a:hover { background: var(--surface-2); }
+.sidemenu a:hover, .sidemenu button:hover { background: var(--surface-2); }
 .side-label {
   margin: 16px 12px 6px;
   color: var(--muted);
@@ -482,3 +490,33 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 }
 .tabs { overflow-x: auto; }
 .tabs button { white-space: nowrap; }
+
+/* ---------- Latest chapter on cards, browse filters, pages, chapter tools, history ---------- */
+.card-meta { margin: -2px 0 0; color: var(--muted); font-size: 0.78rem; }
+.section-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.browse-title { margin: 0 0 12px; font-size: 1.3rem; }
+.result-count { font-size: 0.85rem; font-weight: 400; }
+.filters { margin: 0 0 16px; }
+.filters summary { display: inline-block; padding: 6px 12px; border: 1px solid var(--surface-2); border-radius: var(--radius); background: var(--surface); font-size: 0.9rem; cursor: pointer; }
+.filters[open] summary { margin-bottom: 8px; }
+.filters p { margin: 0 0 8px; font-size: 0.85rem; }
+.chip.in { border-color: var(--accent); background: var(--accent); color: #fff; }
+.chip.out { border-color: var(--danger); color: var(--danger); text-decoration: line-through; }
+.pager { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 20px; }
+.pager button { min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid var(--surface-2); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.pager button:hover:not(:disabled) { border-color: var(--accent); }
+.pager button[aria-current='page'] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.pager button:disabled { opacity: 0.4; cursor: default; }
+.source a { color: var(--accent); }
+.similar { margin-top: 8px; }
+.chapter-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chapter-tools input { flex: 1 1 200px; min-width: 0; }
+.chapter-list a > span:not(.lang):not(.sr-only) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-time { flex: 0 0 auto; margin-left: auto; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.lang + .ch-time { margin-left: 0; }
+.history { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.history li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: var(--radius); background: var(--surface); }
+.history li > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.history-chapter { overflow: hidden; color: var(--muted); font-size: 0.88rem; text-overflow: ellipsis; white-space: nowrap; }
+.history-chapter:hover { color: var(--accent); }
+.history time { flex: 0 0 auto; font-size: 0.8rem; }

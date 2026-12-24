@@ -6,6 +6,9 @@ import { Cover, TypeBadge } from '../components/TitleCard';
 import StarRating from '../components/StarRating';
 import CommentForm from '../components/CommentForm';
 
+// Imported titles credit where they came from (MangaDex asks for credit wherever its chapters are read).
+const SOURCE = { mangadex: 'MangaDex', gutenberg: 'Project Gutenberg' };
+
 // Same as the website: average of the loaded comments, 1 decimal.
 const average = (comments) =>
   comments.length ? Math.round((comments.reduce((sum, c) => sum + c.rating, 0) / comments.length) * 10) / 10 : null;
@@ -61,6 +64,7 @@ export default function TitleScreen({ route, navigation }) {
         <View style={{ flex: 1, gap: 6 }}>
           <Text style={s.h1}>{title.name}</Text>
           {title.author ? <Text style={s.muted}>{title.author}</Text> : null}
+          {SOURCE[title.source?.split(':')[0]] ? <Text style={s.muted}>Nguồn: {SOURCE[title.source.split(':')[0]]}</Text> : null}
           <TypeBadge type={title.type} />
           <StarRating value={average(comments)} size={15} />
           <Text style={s.muted}>{title.views} lượt xem · {comments.length} bình luận</Text>

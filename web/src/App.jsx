@@ -8,6 +8,7 @@ import Reader from './pages/Reader.jsx';
 import About from './pages/About.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
 import Library from './pages/Library.jsx';
+import History from './pages/History.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -39,6 +40,7 @@ export default function App() {
     read: <Reader id={route.id} user={user} />,
     about: <About />,
     library: <Library user={user} />,
+    history: <History user={user} />,
     login: <Login setUser={setUser} />,
     register: <Register setUser={setUser} />,
   };

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { readIds } from '../lib/reads.js';
-import { Cover, TYPE_LABEL, STATUS_LABEL } from '../components/TitleCard.jsx';
+import { filterChapters, sourceLink } from '../lib/search.js';
+import { timeAgo } from '../lib/time.js';
+import TitleCard, { Cover, TYPE_LABEL, STATUS_LABEL } from '../components/TitleCard.jsx';
 import StarRating from '../components/StarRating.jsx';
 import CommentSection from '../components/CommentSection.jsx';
 import NotFound from './NotFound.jsx';
@@ -18,6 +20,8 @@ export default function TitleDetail({ id, user }) {
   const [tab, setTab] = useState('chapters');
   const [expanded, setExpanded] = useState(false);
   const [lang, setLang] = useState(''); // '' = all languages
+  const [q, setQ] = useState(''); // chapter search
+  const [newestFirst, setNewestFirst] = useState(false);
 
   const loadComments = () => api(`/api/titles/${id}/comments`).then(setComments).catch(() => {});
 
@@ -35,6 +39,9 @@ export default function TitleDetail({ id, user }) {
   const first = title.chapters[0]; // the API lists Vietnamese chapters first
   const languages = [...new Set(title.chapters.map((c) => c.language))];
   const chapters = lang ? title.chapters.filter((c) => c.language === lang) : title.chapters;
+  const found = filterChapters(chapters, q);
+  const listed = newestFirst ? [...found].reverse() : found;
+  const source = sourceLink(title.source);
   // Logged in (or still checking): the server's read marks for this account. Guest: the browser's.
   const read = new Set(user === null ? readIds() : title.read_ids);
 
@@ -57,6 +64,9 @@ export default function TitleDetail({ id, user }) {
             <span className={`badge badge-${title.type}`}>{TYPE_LABEL[title.type]}</span>
             <h1 className="detail-title">{title.name}</h1>
             <p className="muted">{title.author || 'Chưa rõ tác giả'}</p>
+            {source && (
+              <p className="muted source">Nguồn: <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></p>
+            )}
             {title.tags.length > 0 && (
               <p className="tags">
                 {title.tags.map((t) => <a key={t.id} className="chip" href={`#/?tag=${encodeURIComponent(t.name)}`}>{t.name}</a>)}
@@ -87,6 +97,13 @@ export default function TitleDetail({ id, user }) {
         </section>
       )}
 
+      {title.similar.length > 0 && (
+        <section className="similar">
+          <h2 className="section-title">Truyện tương tự</h2>
+          <div className="row-scroll">{title.similar.map((t) => <TitleCard key={t.id} title={t} />)}</div>
+        </section>
+      )}
+
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'chapters'} onClick={() => setTab('chapters')}>Chương ({chapters.length})</button>
         <button role="tab" aria-selected={tab === 'comments'} onClick={() => setTab('comments')}>Bình luận ({comments.length})</button>
@@ -102,13 +119,21 @@ export default function TitleDetail({ id, user }) {
                 ))}
               </div>
             )}
+            <div className="chapter-tools">
+              <input type="search" className="sort" placeholder="Tìm chương (số hoặc tên)..." aria-label="Tìm chương" value={q} onChange={(e) => setQ(e.target.value)} />
+              <button className="btn btn-ghost btn-sm" onClick={() => setNewestFirst(!newestFirst)}>
+                {newestFirst ? 'Cũ nhất trước' : 'Mới nhất trước'}
+              </button>
+            </div>
+            {listed.length === 0 && <p className="muted">Không tìm thấy chương</p>}
             <ul className="chapter-list">
-              {chapters.map((c) => (
+              {listed.map((c) => (
                 <li key={c.id}>
                   <a href={`#/read/${c.id}`} className={read.has(c.id) ? 'read' : undefined}>
                     <b>Chương {c.number}</b>
                     <span>{c.name}</span>
                     {languages.length > 1 && <span className="lang">{c.language.toUpperCase()}</span>}
+                    <time className="ch-time" dateTime={c.created_at}>{timeAgo(c.created_at)}</time>
                     {read.has(c.id) && <span className="sr-only">(đã đọc)</span>}
                   </a>
                 </li>
