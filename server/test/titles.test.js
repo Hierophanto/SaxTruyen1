@@ -30,7 +30,7 @@ test('detail lists chapters without content and counts a view', async () => {
   assert.equal(a.avg_rating, 4.5);
   assert.ok(a.chapters.length >= 2);
   assert.equal(a.chapters[0].content, undefined);
-  assert.deepEqual(a.chapters.map((c) => c.number), [1, 2, 3]);
+  assert.deepEqual(a.chapters.filter((c) => c.language === 'vi').map((c) => c.number), [1, 2, 3]);
 });
 
 test('bad ids are 404', async () => {

@@ -34,15 +34,16 @@ router.get('/titles/:id', async (req, res) => {
   await query('UPDATE titles SET views = views + 1 WHERE id = ?', [id]);
   const title = await findTitle(id);
   if (!title) return notFound(res);
-  title.chapters = await query('SELECT id, number, name FROM chapters WHERE title_id = ? ORDER BY number, id', [id]);
+  // ENUM order puts 'vi' before 'en'.
+  title.chapters = await query('SELECT id, number, name, language FROM chapters WHERE title_id = ? ORDER BY language, number', [id]);
   res.json(title);
 });
 
 router.get('/chapters/:id', async (req, res) => {
   const [chapter] = await query(
     `SELECT ch.*, t.type, t.name AS title_name,
-       (SELECT id FROM chapters WHERE title_id = ch.title_id AND number < ch.number ORDER BY number DESC LIMIT 1) AS prev_id,
-       (SELECT id FROM chapters WHERE title_id = ch.title_id AND number > ch.number ORDER BY number LIMIT 1) AS next_id
+       (SELECT id FROM chapters WHERE title_id = ch.title_id AND language = ch.language AND number < ch.number ORDER BY number DESC LIMIT 1) AS prev_id,
+       (SELECT id FROM chapters WHERE title_id = ch.title_id AND language = ch.language AND number > ch.number ORDER BY number LIMIT 1) AS next_id
      FROM chapters ch JOIN titles t ON t.id = ch.title_id WHERE ch.id = ?`,
     [parseId(req.params.id)],
   );

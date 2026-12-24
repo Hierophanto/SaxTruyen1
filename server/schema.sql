@@ -1,4 +1,8 @@
 -- SaxTruyen schema. Re-runnable: drops everything first (child tables first).
+DROP TABLE IF EXISTS chapter_reads;
+DROP TABLE IF EXISTS library;
+DROP TABLE IF EXISTS title_tags;
+DROP TABLE IF EXISTS tags;
 DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS chapters;
 DROP TABLE IF EXISTS titles;
@@ -40,11 +44,46 @@ CREATE TABLE chapters (
   title_id INT NOT NULL,
   number INT NOT NULL,
   name VARCHAR(200) NOT NULL,
+  language ENUM('vi','en') NOT NULL DEFAULT 'vi', -- ENUM order: ORDER BY language puts vi first
   content MEDIUMTEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY (title_id, number), -- keeps prev/next navigation unambiguous
+  UNIQUE KEY (title_id, language, number), -- keeps prev/next within a language unambiguous
   FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tags (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(50) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE title_tags (
+  title_id INT NOT NULL,
+  tag_id INT NOT NULL,
+  PRIMARY KEY (title_id, tag_id),
+  FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE,
+  FOREIGN KEY (tag_id) REFERENCES tags(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- A user's personal library: one status per title.
+CREATE TABLE library (
+  user_id INT NOT NULL,
+  title_id INT NOT NULL,
+  status ENUM('reading','plan','completed','dropped') NOT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, title_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- Chapters a logged-in user has opened (dimmed in the chapter list).
+CREATE TABLE chapter_reads (
+  user_id INT NOT NULL,
+  chapter_id INT NOT NULL,
+  read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, chapter_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 CREATE TABLE comments (
   id INT AUTO_INCREMENT PRIMARY KEY,

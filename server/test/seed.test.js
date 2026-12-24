@@ -41,3 +41,27 @@ test('test harness refuses a non-test database', async () => {
     process.env.DB_NAME = saved;
   }
 });
+
+test('seed adds tags, languages, library and reads', async () => {
+  const [tg] = await query('SELECT COUNT(*) n FROM tags'); assert.equal(tg.n, 8);
+  const t1 = (await query('SELECT g.name FROM title_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.title_id = 1 ORDER BY g.name')).map((r) => r.name);
+  assert.deepEqual(t1, ['Hành động', 'Phiêu lưu']);
+  const [noTag] = await query('SELECT COUNT(*) n FROM titles t WHERE NOT EXISTS (SELECT 1 FROM title_tags tt WHERE tt.title_id = t.id)');
+  assert.equal(noTag.n, 0);
+  const en = await query("SELECT title_id, number FROM chapters WHERE language = 'en' ORDER BY title_id, number");
+  assert.deepEqual(en.map((c) => [c.title_id, c.number]), [[1, 1], [1, 2], [4, 1], [4, 2]]);
+  const [ch1] = await query("SELECT content FROM chapters WHERE title_id = 1 AND language = 'vi' AND number = 1");
+  assert.match(ch1.content.split('\n')[0], /^\/images\/page-1\.png \| \/images\/saver\/page-1\.jpg$/);
+  const [lib] = await query('SELECT status FROM library WHERE user_id = 2 AND title_id = 1');
+  assert.equal(lib.status, 'reading');
+  const [rd] = await query('SELECT COUNT(*) n FROM chapter_reads WHERE user_id = 2');
+  assert.equal(rd.n, 1);
+});
+
+test('saver images served', async () => {
+  const saver = await fetch(base + '/images/saver/page-1.jpg');
+  assert.equal(saver.status, 200);
+  assert.equal(saver.headers.get('content-type'), 'image/jpeg');
+  const hq = await fetch(base + '/images/page-1.png');
+  assert.ok((await saver.arrayBuffer()).byteLength < (await hq.arrayBuffer()).byteLength);
+});
