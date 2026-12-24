@@ -1,0 +1,56 @@
+import { Router } from 'express';
+import { query } from '../db.js';
+import { requireUser } from '../auth.js';
+import { parseId } from '../validate.js';
+
+const router = Router();
+const STATUSES = ['reading', 'plan', 'completed', 'dropped'];
+const notFound = (res) => res.status(404).json({ error: 'Not found' });
+
+// The user's library, each title with the chapter they read most recently (null if none).
+router.get('/library', requireUser, async (req, res) => {
+  res.json(await query(
+    `SELECT l.title_id, t.name, t.type, t.cover_url, l.status, l.updated_at,
+       c.id AS last_chapter_id, c.number AS last_chapter_number, c.language AS last_chapter_language
+     FROM library l
+     JOIN titles t ON t.id = l.title_id
+     LEFT JOIN chapters c ON c.id = (
+       SELECT r.chapter_id FROM chapter_reads r JOIN chapters rc ON rc.id = r.chapter_id
+       WHERE r.user_id = l.user_id AND rc.title_id = l.title_id
+       ORDER BY r.read_at DESC, r.chapter_id DESC LIMIT 1)
+     WHERE l.user_id = ?
+     ORDER BY l.updated_at DESC, l.title_id DESC`,
+    [req.user.id],
+  ));
+});
+
+// { status: 'reading' | 'plan' | 'completed' | 'dropped' } adds or changes; { status: null } removes.
+// Unknown title -> foreign key error -> 404 (handled in app.js).
+router.put('/library/:titleId', requireUser, async (req, res) => {
+  const titleId = parseId(req.params.titleId);
+  if (!titleId) return notFound(res);
+  const { status } = req.body ?? {};
+  if (status === null) {
+    await query('DELETE FROM library WHERE user_id = ? AND title_id = ?', [req.user.id, titleId]);
+    return res.json({ status: null });
+  }
+  if (!STATUSES.includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  await query(
+    'INSERT INTO library (user_id, title_id, status) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE status = ?',
+    [req.user.id, titleId, status, status],
+  );
+  res.json({ status });
+});
+
+// Marks a chapter as read (dimmed in the chapter list). Unknown chapter -> foreign key error -> 404.
+router.post('/chapters/:id/read', requireUser, async (req, res) => {
+  const chapterId = parseId(req.params.id);
+  if (!chapterId) return notFound(res);
+  await query(
+    'INSERT INTO chapter_reads (user_id, chapter_id) VALUES (?, ?) ON DUPLICATE KEY UPDATE read_at = CURRENT_TIMESTAMP',
+    [req.user.id, chapterId],
+  );
+  res.status(204).end();
+});
+
+export default router;

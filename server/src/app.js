@@ -6,6 +6,7 @@ import titleRoutes from './routes/titles.js';
 import commentRoutes from './routes/comments.js';
 import contactRoutes from './routes/contact.js';
 import adminRoutes from './routes/admin.js';
+import libraryRoutes from './routes/library.js';
 
 export function createApp() {
   const app = express();
@@ -20,6 +21,7 @@ export function createApp() {
   app.use('/api', commentRoutes);
   app.use('/api', contactRoutes);
   app.use('/api', adminRoutes);
+  app.use('/api', libraryRoutes);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
