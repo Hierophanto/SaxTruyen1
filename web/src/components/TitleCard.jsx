@@ -7,7 +7,7 @@ export function Cover({ title, className = 'cover' }) {
     <div className={className}>
       {title.cover_url
         ? <img src={title.cover_url} alt={`Bìa ${title.name}`} loading="lazy" />
-        : <div className="no-cover" aria-label={`Chưa có bìa: ${title.name}`}>📚</div>}
+        : <div className="no-cover" aria-label={`Chưa có bìa: ${title.name}`} />}
     </div>
   );
 }

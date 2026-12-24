@@ -46,7 +46,7 @@ export default function HomeScreen({ navigation }) {
 
   const header = (
     <View style={styles.header}>
-      <TextInput style={s.input} value={search} onChangeText={setSearch} placeholder="🔍  Tìm truyện..."
+      <TextInput style={s.input} value={search} onChangeText={setSearch} placeholder="Tìm truyện..."
         placeholderTextColor={colors.muted} autoCorrect={false} clearButtonMode="while-editing" />
       <View style={styles.chips}>
         {FILTERS.map(([value, label]) => (

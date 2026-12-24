@@ -35,9 +35,9 @@ export default function ContactScreen() {
           SaxTruyen là nơi đọc truyện tranh và truyện chữ trực tuyến miễn phí. Có góp ý hay báo lỗi? Gửi cho chúng tôi nhé.
         </Text>
         <View style={[s.card, { gap: 6 }]}>
-          <Text style={s.text}>📧 lienhe@saxtruyen.local</Text>
-          <Text style={s.text}>📞 0123 456 789</Text>
-          <Text style={s.text}>📍 Hà Nội, Việt Nam</Text>
+          <Text style={s.text}>Email: lienhe@saxtruyen.local</Text>
+          <Text style={s.text}>Điện thoại: 0123 456 789</Text>
+          <Text style={s.text}>Địa chỉ: Hà Nội, Việt Nam</Text>
         </View>
 
         <View style={[s.card, { gap: 12 }]}>

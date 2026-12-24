@@ -5,3 +5,10 @@ export function filterTitles(titles, search = '', type) {
   const q = fold(search.trim());
   return titles.filter((t) => (!type || t.type === type) && fold(t.name).includes(q));
 }
+
+// 'new' = API order (newest first); 'views' and 'rating' descending, unrated titles last.
+export function sortTitles(titles, sort) {
+  if (sort === 'views') return [...titles].sort((a, b) => b.views - a.views);
+  if (sort === 'rating') return [...titles].sort((a, b) => (b.avg_rating ?? -1) - (a.avg_rating ?? -1));
+  return titles;
+}

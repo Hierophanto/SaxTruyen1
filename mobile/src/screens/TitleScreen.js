@@ -60,7 +60,7 @@ export default function TitleScreen({ route, navigation }) {
           {title.author ? <Text style={s.muted}>{title.author}</Text> : null}
           <TypeBadge type={title.type} />
           <StarRating value={average(comments)} size={15} />
-          <Text style={s.muted}>👁 {title.views}   💬 {comments.length}</Text>
+          <Text style={s.muted}>{title.views} lượt xem · {comments.length} bình luận</Text>
         </View>
       </View>
 

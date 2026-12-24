@@ -60,7 +60,7 @@ function Dashboard() {
         <h2 className="section-title">Xem nhiều nhất</h2>
         <ol className="top-list">
           {stats.top.map((t) => (
-            <li key={t.id}><a href={`#/title/${t.id}`}>{t.name}</a><span className="muted">👁 {t.views.toLocaleString('vi-VN')}</span></li>
+            <li key={t.id}><a href={`#/title/${t.id}`}>{t.name}</a><span className="muted">{t.views.toLocaleString('vi-VN')} lượt xem</span></li>
           ))}
         </ol>
       </section>

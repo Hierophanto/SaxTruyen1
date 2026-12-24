@@ -7,7 +7,7 @@ export const colors = {
   surface2: '#3a3a3a',
   text: '#e6e6e6',
   muted: '#a0a0a0',
-  accent: '#8b5cf6',
+  accent: '#f97316',
   book: '#0ea5a4',
   danger: '#e5484d',
   success: '#30a46c',

@@ -8,7 +8,7 @@ export function Cover({ path, style }) {
   const uri = imageUrl(path);
   return (
     <View style={[styles.cover, style]}>
-      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Text style={{ fontSize: 32 }}>📚</Text>}
+      {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
     </View>
   );
 }

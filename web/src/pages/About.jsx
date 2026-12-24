@@ -33,9 +33,9 @@ export default function About() {
 
         <h2 className="section-title">Thông tin liên hệ</h2>
         <ul className="contact-info">
-          <li>📧 <a href="mailto:lienhe@saxtruyen.local">lienhe@saxtruyen.local</a></li>
-          <li>📞 0123 456 789</li>
-          <li>📍 Hà Nội, Việt Nam</li>
+          <li>Email: <a href="mailto:lienhe@saxtruyen.local">lienhe@saxtruyen.local</a></li>
+          <li>Điện thoại: 0123 456 789</li>
+          <li>Địa chỉ: Hà Nội, Việt Nam</li>
         </ul>
       </section>
 
