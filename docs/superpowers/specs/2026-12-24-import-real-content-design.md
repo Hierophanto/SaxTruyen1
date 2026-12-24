@@ -124,3 +124,24 @@ markup, unreliable chapters). Novels are in English on a Vietnamese site — acc
 
 - Exact module split (e.g. a small `mangadex.js` with the page-list cache next to the routes), function names,
   log format, the Vietnamese one-liners and tag picks for the 15 novels.
+
+## Addendum — client features picked from the MangaDex/Comix comparison (2026-12-24)
+
+The user asked to go ahead without further questions on the recommended picks (numbers from the comparison list).
+These are my calls, within the same constraints (no dependencies, 800/1200px only, Vietnamese UI):
+
+- **3 Latest updates by chapter:** titles carry `updated_at` (newest chapter's `created_at`) and `latest_chapter`;
+  cards show `Chương N · 2 giờ trước`; "Mới cập nhật" sorts by it. Imported MangaDex chapters keep MangaDex's release
+  time as `created_at`, so the dates are real.
+- **6 Random title:** `GET /api/titles/random` → `{ id }`; "Ngẫu nhiên" in the side menu opens it.
+- **7, 10, 12 Browse:** a "Bộ lọc" panel with tag chips that cycle *any → include → exclude*; sort adds
+  "Mới cập nhật" and "Tên A–Z"; lists show 24 titles per page with page buttons.
+- **15 Similar titles:** the title API returns up to 6 titles sharing the most tags; shown as a row on the title page.
+- **18, 19 Chapter list:** a search box (number or name) and a newest/oldest-first toggle; each row shows its
+  upload time. Chapter MangaDex names are the chapter's own title and `Nhóm dịch: <group>` (the list already shows
+  `Chương N`), replacing the `Chương N · …` name in the design above.
+- **25–27, 31 Reader:** a "Cài đặt đọc" panel (native `<details>`) with data-saver, zoom −/+ and "Vừa chiều rộng",
+  greyscale and a dim slider (comics); a thin reading-progress bar; a page counter/jump (comics); a fullscreen button
+  and the `F` key. All remembered in `readerPrefs` like the existing settings.
+- **38 Reading history:** `GET /api/history` (last 100 reads, newest first) and a `#/history` page "Lịch sử đọc",
+  linked from the side menu and the avatar menu; guests are asked to log in.
