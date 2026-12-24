@@ -1,14 +1,33 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { chapterPages, paragraphs } from '../lib/chapter.js';
+import { markRead } from '../lib/reads.js';
 import NotFound from './NotFound.jsx';
+
+const LANG_LABEL = { vi: 'Tiếng Việt', en: 'English' };
+const go = (id) => { location.hash = `#/read/${id}`; };
 
 function ChapterNav({ chapter }) {
   return (
     <nav className="reader-nav" aria-label="Điều hướng chương">
-      {chapter.prev_id ? <a className="btn btn-ghost btn-sm" href={`#/read/${chapter.prev_id}`}>‹ Chương trước</a> : <span />}
-      <a className="reader-title" href={`#/title/${chapter.title_id}`}>{chapter.title_name} — {chapter.name}</a>
-      {chapter.next_id ? <a className="btn btn-primary btn-sm" href={`#/read/${chapter.next_id}`}>Chương sau ›</a> : <span />}
+      {chapter.prev_id
+        ? <a className="btn btn-ghost btn-sm" href={`#/read/${chapter.prev_id}`} aria-label="Chương trước">‹ Trước</a>
+        : <span />}
+      <div className="reader-center">
+        <a className="reader-title" href={`#/title/${chapter.title_id}`}>{chapter.title_name}</a>
+        <select className="sort" aria-label="Chọn chương" value={chapter.id} onChange={(e) => go(e.target.value)}>
+          {chapter.siblings.map((s) => <option key={s.id} value={s.id}>Chương {s.number}</option>)}
+        </select>
+        {chapter.translations.length > 0 && (
+          <select className="sort" aria-label="Ngôn ngữ" value={chapter.id} onChange={(e) => go(e.target.value)}>
+            <option value={chapter.id}>{LANG_LABEL[chapter.language]}</option>
+            {chapter.translations.map((t) => <option key={t.id} value={t.id}>{LANG_LABEL[t.language]}</option>)}
+          </select>
+        )}
+      </div>
+      {chapter.next_id
+        ? <a className="btn btn-primary btn-sm" href={`#/read/${chapter.next_id}`} aria-label="Chương sau">Sau ›</a>
+        : <span />}
     </nav>
   );
 }
@@ -16,7 +35,8 @@ function ChapterNav({ chapter }) {
 // Book reading settings, remembered in the browser.
 const SIZES = [15, 17, 19, 21, 23];
 function loadPrefs() {
-  try { return { size: 19, paper: false, ...JSON.parse(localStorage.getItem('readerPrefs')) }; } catch { return { size: 19, paper: false }; }
+  const defaults = { size: 19, paper: false, saver: false };
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem('readerPrefs')) }; } catch { return defaults; }
 }
 
 function BookSettings({ prefs, setPrefs }) {
@@ -32,7 +52,17 @@ function BookSettings({ prefs, setPrefs }) {
   );
 }
 
-export default function Reader({ id }) {
+function ComicSettings({ prefs, setPrefs }) {
+  return (
+    <div className="reader-settings" aria-label="Cài đặt đọc">
+      <button className="btn btn-ghost btn-sm" aria-pressed={prefs.saver} onClick={() => setPrefs({ ...prefs, saver: !prefs.saver })}>
+        {prefs.saver ? 'Chất lượng cao' : 'Tiết kiệm dữ liệu'}
+      </button>
+    </div>
+  );
+}
+
+export default function Reader({ id, user }) {
   const [chapter, setChapter] = useState(null);
   const [error, setError] = useState(null);
   const [prefs, setPrefsState] = useState(loadPrefs);
@@ -49,6 +79,13 @@ export default function Reader({ id }) {
       .then(setChapter)
       .catch(setError);
   }, [id]);
+
+  // Mark as read once we know who is reading: the account (database) or the browser (guest).
+  useEffect(() => {
+    if (!chapter || user === undefined) return;
+    if (user) api(`/api/chapters/${chapter.id}/read`, { method: 'POST' }).catch(() => {});
+    else markRead(chapter.id);
+  }, [chapter, user]);
 
   // ← / → for previous / next chapter (not while typing, not with modifier keys).
   useEffect(() => {
@@ -70,11 +107,14 @@ export default function Reader({ id }) {
     <article className="reader">
       <ChapterNav chapter={chapter} />
       {chapter.type === 'comic' ? (
-        <div className="strip">
-          {chapterPages(chapter.content).map((p, i) => (
-            <img key={i} src={p.hq} alt={`Trang ${i + 1}`} loading="lazy" />
-          ))}
-        </div>
+        <>
+          <ComicSettings prefs={prefs} setPrefs={setPrefs} />
+          <div className="strip">
+            {chapterPages(chapter.content).map((p, i) => (
+              <img key={i} src={prefs.saver ? p.saver : p.hq} alt={`Trang ${i + 1}`} loading="lazy" />
+            ))}
+          </div>
+        </>
       ) : (
         <div className={`prose${prefs.paper ? ' paper' : ''}`} style={{ fontSize: prefs.size }}>
           <BookSettings prefs={prefs} setPrefs={setPrefs} />

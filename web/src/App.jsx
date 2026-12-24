@@ -29,9 +29,9 @@ export default function App() {
 
   const route = matchRoute(hash);
   const pages = {
-    home: <Home search={search} type={route.type} />,
+    home: <Home search={search} type={route.type} tag={route.tag} />,
     title: <TitleDetail id={route.id} user={user} />,
-    read: <Reader id={route.id} />,
+    read: <Reader id={route.id} user={user} />,
     about: <About />,
     admin: <Admin user={user} />,
     login: <Login setUser={setUser} />,

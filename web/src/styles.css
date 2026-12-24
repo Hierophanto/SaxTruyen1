@@ -423,3 +423,16 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .reader-settings { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
 .prose.paper { padding: 16px 20px; border-radius: 10px; background: #f4ecd8; color: #2b2b2b; }
 .prose.paper .btn-ghost { border-color: #cbbf9f; color: #2b2b2b; }
+
+/* ---------- Tags, languages, read chapters, reader selects ---------- */
+.tags, .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips { margin-bottom: 12px; }
+.chip { padding: 3px 10px; border: 1px solid var(--surface-2); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.8rem; cursor: pointer; }
+.chip:hover, .chip[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
+.chapter-list a.read { opacity: 0.5; }
+.chapter-list a.read b { color: var(--muted); font-weight: 500; }
+.chapter-list .lang { margin-left: auto; font-size: 0.75rem; font-weight: 700; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.reader-center { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.reader-center .sort { padding: 3px 6px; font-size: 0.85rem; }
+.reader > .reader-settings { margin-top: 10px; }

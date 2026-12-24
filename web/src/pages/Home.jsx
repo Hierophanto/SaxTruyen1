@@ -5,7 +5,7 @@ import TitleCard, { Cover, TYPE_LABEL } from '../components/TitleCard.jsx';
 import Spotlight from '../components/Spotlight.jsx';
 import AdPopup from '../components/AdPopup.jsx';
 
-export default function Home({ search, type }) {
+export default function Home({ search, type, tag }) {
   const [titles, setTitles] = useState(null);
   const [error, setError] = useState('');
   const [sort, setSort] = useState('new');
@@ -19,8 +19,8 @@ export default function Home({ search, type }) {
   if (!titles) return <p className="muted">Đang tải...</p>;
 
   const popular = [...titles].sort((a, b) => b.views - a.views).slice(0, 5);
-  const filtering = search.trim() || type;
-  const results = sortTitles(filterTitles(titles, search, type), sort);
+  const filtering = search.trim() || type || tag;
+  const results = sortTitles(filterTitles(titles, search, type, tag), sort);
   const sortSelect = (
     <select className="sort" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sắp xếp">
       <option value="new">Mới nhất</option>
@@ -28,14 +28,17 @@ export default function Home({ search, type }) {
       <option value="rating">Đánh giá cao</option>
     </select>
   );
-  const heading = search.trim() ? `Kết quả cho “${search.trim()}”` : TYPE_LABEL[type];
+  const heading = search.trim() ? `Kết quả cho “${search.trim()}”` : tag ? `Thể loại: ${tag}` : TYPE_LABEL[type];
 
   return (
     <div className="home">
       <div className="home-main">
         {filtering ? (
           <section>
-            <div className="section-head"><h1>{heading}</h1>{sortSelect}</div>
+            <div className="section-head">
+              <h1>{heading} {tag && <a className="link-btn" href="#/">Bỏ lọc</a>}</h1>
+              {sortSelect}
+            </div>
             {results.length
               ? <div className="grid">{results.map((t) => <TitleCard key={t.id} title={t} />)}</div>
               : <p className="muted">Không tìm thấy truyện</p>}
