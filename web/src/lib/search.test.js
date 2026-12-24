@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { filterTitles } from './search.js';
 
 const titles = [
-  { id: 1, type: 'comic', name: 'Mèo Con Phiêu Lưu Ký' },
-  { id: 2, type: 'book', name: 'Người Gác Hải Đăng' },
-  { id: 3, type: 'comic', name: 'Kiếm Sĩ Bóng Đêm' },
+  { id: 1, type: 'comic', name: 'Mèo Con Phiêu Lưu Ký', tags: ['Hài hước'] },
+  { id: 2, type: 'book', name: 'Người Gác Hải Đăng', tags: [] },
+  { id: 3, type: 'comic', name: 'Kiếm Sĩ Bóng Đêm', tags: ['Hành động'] },
 ];
 const ids = (list) => list.map((t) => t.id);
 
@@ -31,4 +31,10 @@ test('sortTitles: new keeps server order, views and rating sort descending, unra
   assert.deepEqual(ids(sortTitles(list, 'views')), [2, 1, 3]);
   assert.deepEqual(ids(sortTitles(list, 'rating')), [3, 2, 1]);
   assert.deepEqual(ids(list), [1, 2, 3]); // input not mutated
+});
+
+test('filter by tag, combined with type, title without tags field', () => {
+  assert.deepEqual(ids(filterTitles(titles, '', undefined, 'Hành động')), [3]);
+  assert.deepEqual(ids(filterTitles(titles, '', 'book', 'Hành động')), []);
+  assert.deepEqual(ids(filterTitles([{ id: 9, type: 'book', name: 'X' }], '', undefined, 'Hành động')), []);
 });

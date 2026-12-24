@@ -48,6 +48,9 @@ export default function TitleScreen({ route, navigation }) {
 
   const cover = imageUrl(title.cover_url);
   const read = (chapterId) => navigation.navigate('Chapter', { id: chapterId });
+  // The app shows Vietnamese chapters only (all chapters if a title has none in Vietnamese).
+  const vi = title.chapters.filter((c) => c.language === 'vi');
+  const chapters = vi.length ? vi : title.chapters;
 
   return (
     <ScrollView style={s.screen} keyboardShouldPersistTaps="handled">
@@ -65,8 +68,8 @@ export default function TitleScreen({ route, navigation }) {
       </View>
 
       <View style={s.content}>
-        {title.chapters.length > 0 && (
-          <Pressable style={s.btn} onPress={() => read(title.chapters[0].id)}>
+        {chapters.length > 0 && (
+          <Pressable style={s.btn} onPress={() => read(chapters[0].id)}>
             <Text style={s.btnText}>Đọc từ đầu</Text>
           </Pressable>
         )}
@@ -78,9 +81,9 @@ export default function TitleScreen({ route, navigation }) {
           </Pressable>
         ) : null}
 
-        <Text style={s.h2}>Chương ({title.chapters.length})</Text>
-        {title.chapters.length === 0 && <Text style={s.muted}>Chưa có chương</Text>}
-        {title.chapters.map((ch) => (
+        <Text style={s.h2}>Chương ({chapters.length})</Text>
+        {chapters.length === 0 && <Text style={s.muted}>Chưa có chương</Text>}
+        {chapters.map((ch) => (
           <Pressable key={ch.id} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => read(ch.id)}>
             <Text style={s.text} numberOfLines={1}>Chương {ch.number}: {ch.name}</Text>
           </Pressable>

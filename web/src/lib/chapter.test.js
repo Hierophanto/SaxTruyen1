@@ -2,8 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chapterPages, paragraphs } from './chapter.js';
 
-test('chapterPages trims and drops blanks, handles CRLF', () => {
-  assert.deepEqual(chapterPages(' /images/a.svg \r\n\r\n/images/b.svg\n  \n'), ['/images/a.svg', '/images/b.svg']);
+test('chapterPages: hq | saver pairs, saver falls back to hq, blanks and missing hq dropped, CRLF', () => {
+  assert.deepEqual(chapterPages(' a.png \r\n\r\nb.png | b-s.jpg\n c.png| \n | x.jpg\n'), [
+    { hq: 'a.png', saver: 'a.png' },
+    { hq: 'b.png', saver: 'b-s.jpg' },
+    { hq: 'c.png', saver: 'c.png' },
+  ]);
+  assert.deepEqual(chapterPages('a.png|b.jpg'), [{ hq: 'a.png', saver: 'b.jpg' }]);
 });
 
 test('paragraphs splits on blank lines', () => {

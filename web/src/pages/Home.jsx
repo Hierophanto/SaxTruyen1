@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { filterTitles, sortTitles } from '../lib/search.js';
-import { loadProgress, recentProgress } from '../lib/progress.js';
 import TitleCard, { Cover, TYPE_LABEL } from '../components/TitleCard.jsx';
 import Spotlight from '../components/Spotlight.jsx';
 import AdPopup from '../components/AdPopup.jsx';
@@ -22,8 +21,6 @@ export default function Home({ search, type }) {
   const popular = [...titles].sort((a, b) => b.views - a.views).slice(0, 5);
   const filtering = search.trim() || type;
   const results = sortTitles(filterTitles(titles, search, type), sort);
-  const byId = new Map(titles.map((t) => [t.id, t]));
-  const continuing = recentProgress(loadProgress()).filter((p) => byId.has(p.titleId));
   const sortSelect = (
     <select className="sort" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sắp xếp">
       <option value="new">Mới nhất</option>
@@ -46,25 +43,6 @@ export default function Home({ search, type }) {
         ) : (
           <>
             <Spotlight titles={popular} />
-            {continuing.length > 0 && (
-              <section>
-                <h2 className="section-title">Đọc tiếp</h2>
-                <div className="row-scroll">
-                  {continuing.map((p) => {
-                    const t = byId.get(p.titleId);
-                    return (
-                      <article key={t.id} className="card">
-                        <a href={`#/read/${p.chapterId}`}>
-                          <div className="card-cover"><Cover title={t} /></div>
-                          <h3 className="card-title">{t.name}</h3>
-                          <span className="muted">Chương {p.number}</span>
-                        </a>
-                      </article>
-                    );
-                  })}
-                </div>
-              </section>
-            )}
             <section>
               <h2 className="section-title">Mới cập nhật</h2>
               <div className="row-scroll">{titles.slice(0, 6).map((t) => <TitleCard key={t.id} title={t} />)}</div>

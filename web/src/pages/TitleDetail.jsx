@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { loadProgress } from '../lib/progress.js';
 import { Cover, TYPE_LABEL } from '../components/TitleCard.jsx';
 import StarRating from '../components/StarRating.jsx';
 import CommentSection from '../components/CommentSection.jsx';
@@ -30,8 +29,6 @@ export default function TitleDetail({ id, user }) {
   if (!title) return <p className="muted">Đang tải...</p>;
 
   const first = title.chapters[0];
-  const saved = loadProgress()[id];
-  const resume = saved && title.chapters.find((c) => c.id === saved.chapterId);
 
   return (
     <article className="detail">
@@ -49,8 +46,7 @@ export default function TitleDetail({ id, user }) {
               <span>{comments.length} bình luận</span>
             </p>
             <div className="detail-actions">
-              {resume && <a className="btn btn-primary" href={`#/read/${resume.id}`}>Đọc tiếp: Chương {resume.number}</a>}
-              {first && <a className={`btn ${resume ? 'btn-ghost' : 'btn-primary'}`} href={`#/read/${first.id}`}>Đọc từ đầu</a>}
+              {first && <a className="btn btn-primary" href={`#/read/${first.id}`}>Đọc từ đầu</a>}
             </div>
           </div>
         </div>

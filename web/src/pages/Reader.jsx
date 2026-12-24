@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { chapterPages, paragraphs } from '../lib/chapter.js';
-import { saveProgress } from '../lib/progress.js';
 import NotFound from './NotFound.jsx';
 
 function ChapterNav({ chapter }) {
@@ -47,7 +46,7 @@ export default function Reader({ id }) {
     setChapter(null);
     setError(null);
     api(`/api/chapters/${id}`)
-      .then((ch) => { setChapter(ch); saveProgress(ch); })
+      .then(setChapter)
       .catch(setError);
   }, [id]);
 
@@ -72,8 +71,8 @@ export default function Reader({ id }) {
       <ChapterNav chapter={chapter} />
       {chapter.type === 'comic' ? (
         <div className="strip">
-          {chapterPages(chapter.content).map((src, i) => (
-            <img key={i} src={src} alt={`Trang ${i + 1}`} loading="lazy" />
+          {chapterPages(chapter.content).map((p, i) => (
+            <img key={i} src={p.hq} alt={`Trang ${i + 1}`} loading="lazy" />
           ))}
         </div>
       ) : (
