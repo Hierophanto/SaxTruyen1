@@ -7,6 +7,7 @@ import commentRoutes from './routes/comments.js';
 import contactRoutes from './routes/contact.js';
 import adminRoutes from './routes/admin.js';
 import libraryRoutes from './routes/library.js';
+import mangadexRoutes from './routes/mangadex.js';
 
 export function createApp() {
   const app = express();
@@ -15,6 +16,8 @@ export function createApp() {
   // Built website (web/dist) if present, so one port serves everything in the demo.
   app.use(express.static(path.join(import.meta.dirname, '../../web/dist')));
 
+  // Before loadUser: manga page images don't need the session lookup.
+  app.use('/api/mangadex', mangadexRoutes);
   app.use('/api', loadUser);
   app.use('/api/auth', authRoutes);
   app.use('/api', titleRoutes);

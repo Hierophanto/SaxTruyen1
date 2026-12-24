@@ -35,6 +35,7 @@ CREATE TABLE titles (
   description TEXT,
   cover_url VARCHAR(255) NOT NULL DEFAULT '',
   views INT NOT NULL DEFAULT 0,
+  source VARCHAR(64) NULL UNIQUE, -- 'mangadex:<uuid>' / 'gutenberg:<id>' for imported titles (npm run import)
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

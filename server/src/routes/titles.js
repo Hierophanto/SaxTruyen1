@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { query } from '../db.js';
 import { requireAdmin } from '../auth.js';
 import { textError, parseId } from '../validate.js';
+import { pageList, pageLines } from '../mangadex.js';
 
 const router = Router();
 const notFound = (res) => res.status(404).json({ error: 'Not found' });
@@ -76,6 +77,15 @@ router.get('/chapters/:id', async (req, res) => {
     [parseId(req.params.id)],
   );
   if (!chapter) return notFound(res);
+  // Imported MangaDex chapter: swap the marker for proxied page lines (the links expire, so they're never stored).
+  if (chapter.content.startsWith('mangadex:')) {
+    const uuid = chapter.content.slice('mangadex:'.length);
+    try {
+      chapter.content = pageLines(uuid, await pageList(uuid));
+    } catch {
+      return res.status(502).json({ error: 'Không tải được trang từ MangaDex' });
+    }
+  }
   chapter.siblings = await query(
     'SELECT id, number, name FROM chapters WHERE title_id = ? AND language = ? ORDER BY number',
     [chapter.title_id, chapter.language],
