@@ -10,6 +10,26 @@ A website for reading comics (truyện tranh) and books (truyện chữ), plus a
 
 Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
 
+## Features
+
+- **Reading:**
+  - comics (image pages) and books (text), with ‹ › and ←/→ navigation
+  - a chapter dropdown
+  - Vietnamese and English chapters, with a language switch
+  - for comics, a data-saver mode (`high.png | saver.jpg` per page line)
+  - for books, a font size setting and a paper-coloured background
+- **Series pages:**
+  - genre tags; click one to filter Home
+  - a chapter list with a language filter
+  - chapters you've read are dimmed (saved to your account, or the browser for guests)
+- **Library** (`#/library`): Đang đọc / Dự định đọc / Đã đọc xong / Bỏ dở, with the last chapter read.
+- Comments with star ratings, search, sorting, and a popup ad.
+- **Admin area** (`#/admin`), with its own layout:
+  - overview stats
+  - titles with tags, and chapters with a language
+  - comments
+  - contact messages
+
 ## Prerequisites
 
 - Node 24+
@@ -28,6 +48,8 @@ npm test                    # refuses to run unless DB_NAME ends in _test
 ```
 
 Sample logins: `admin / admin123` (admin), `user / user123` (user).
+
+`npm run seed` resets **all** data: titles, comments, library and read marks, and the admin password, which goes back to `admin123`.
 
 ## Web (dev)
 
