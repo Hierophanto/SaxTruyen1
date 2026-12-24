@@ -11,6 +11,8 @@ const ICONS = {
   admin: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
   register: <><circle cx="9" cy="8" r="4" /><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" /></>,
   library: <path d="M6 3h12v18l-6-4-6 4z" />,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5" /></>,
+  logout: <path d="M9 4H5v16h4M15 8l4 4-4 4M19 12H9" />,
 };
 
 const Icon = ({ name, size = 20 }) => (
@@ -46,17 +48,25 @@ export default function Header({ user, setUser, search, setSearch }) {
           <Icon name="search" size={18} />
           <input type="search" placeholder="Tìm truyện..." aria-label="Tìm truyện" value={search} onChange={onSearch} />
         </label>
-        <div className="user-area">
+        {/* Native popover: outside click and Esc close it, no JS state needed. */}
+        <button className="account-btn" popoverTarget="account-menu" aria-label="Tài khoản">
+          {user ? <span className="avatar">{user.username[0].toUpperCase()}</span> : <Icon name="user" size={22} />}
+        </button>
+        <div id="account-menu" popover="auto" className="account-menu" onClick={(e) => e.target.closest('a, button') && e.currentTarget.hidePopover()}>
           {user ? (
             <>
-              <span className="avatar" title={user.username}>{user.username[0].toUpperCase()}</span>
-              <span className="username">{user.username}</span>
-              <button className="btn btn-ghost" onClick={logout}>Đăng xuất</button>
+              <div className="account-head">
+                <span className="avatar">{user.username[0].toUpperCase()}</span>
+                <span><b>{user.username}</b><span className="muted">{user.role === 'admin' ? 'Quản trị viên' : 'Thành viên'}</span></span>
+              </div>
+              <a href="#/library"><Icon name="library" />Thư viện</a>
+              {user.role === 'admin' && <a href="#/admin"><Icon name="admin" />Quản trị</a>}
+              <button onClick={logout}><Icon name="logout" />Đăng xuất</button>
             </>
           ) : (
             <>
               <a href="#/login" className="btn btn-primary">Đăng nhập</a>
-              <a href="#/register" className="btn btn-ghost hide-mobile">Đăng ký</a>
+              <a href="#/register" className="btn btn-ghost">Đăng ký</a>
             </>
           )}
         </div>

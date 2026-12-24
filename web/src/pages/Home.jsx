@@ -18,7 +18,7 @@ export default function Home({ search, type, tag }) {
   if (error) return <p className="error">{error}</p>;
   if (!titles) return <p className="muted">Đang tải...</p>;
 
-  const popular = [...titles].sort((a, b) => b.views - a.views).slice(0, 5);
+  const popular = sortTitles(titles, 'views').slice(0, 10);
   const filtering = search.trim() || type || tag;
   const results = sortTitles(filterTitles(titles, search, type, tag), sort);
   const sortSelect = (
@@ -32,6 +32,7 @@ export default function Home({ search, type, tag }) {
 
   return (
     <div className="home">
+      {!filtering && <Spotlight titles={popular} />}
       <div className="home-main">
         {filtering ? (
           <section>
@@ -45,7 +46,6 @@ export default function Home({ search, type, tag }) {
           </section>
         ) : (
           <>
-            <Spotlight titles={popular} />
             <section>
               <h2 className="section-title">Mới cập nhật</h2>
               <div className="row-scroll">{titles.slice(0, 6).map((t) => <TitleCard key={t.id} title={t} />)}</div>
@@ -61,7 +61,7 @@ export default function Home({ search, type, tag }) {
       <aside className="sidebar" aria-label="Xem nhiều">
         <h2 className="section-title">Xem nhiều</h2>
         <ol className="rank">
-          {popular.map((t, i) => (
+          {popular.slice(0, 5).map((t, i) => (
             <li key={t.id}>
               <a href={`#/title/${t.id}`}>
                 <span className="rank-no">{i + 1}</span>

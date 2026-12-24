@@ -1,45 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Cover, TYPE_LABEL } from './TitleCard.jsx';
+import { Cover } from './TitleCard.jsx';
 
-// Home hero carousel: auto-advances every 5 s; a manual pick restarts the timer.
+// Home hero carousel of the most-viewed titles: auto-advances every 6 s; a manual pick restarts the timer.
 export default function Spotlight({ titles }) {
   const [index, setIndex] = useState(0);
   const count = titles.length;
 
   useEffect(() => {
     if (count < 2) return;
-    const timer = setTimeout(() => setIndex((index + 1) % count), 5000);
+    const timer = setTimeout(() => setIndex((index + 1) % count), 6000);
     return () => clearTimeout(timer);
   }, [index, count]);
 
   const t = titles[index];
   if (!t) return null;
   const go = (step) => setIndex((index + step + count) % count);
+  const href = `#/title/${t.id}`;
 
   return (
-    <section className="spotlight" aria-label="Truyện nổi bật" aria-roledescription="carousel">
+    <section className="spotlight" aria-label="Truyện phổ biến" aria-roledescription="carousel">
       <div className="spot-bg" style={{ backgroundImage: t.cover_url ? `url("${t.cover_url}")` : 'none' }} />
+      <h2 className="spot-heading">Truyện phổ biến</h2>
       <div className="spot-content">
-        <Cover title={t} className="spot-cover" />
+        <a href={href} className="spot-cover-link" tabIndex={-1} aria-hidden="true"><Cover title={t} className="spot-cover" /></a>
         <div className="spot-info">
-          <p className="kicker">Truyện nổi bật · #{index + 1}</p>
-          <h2 className="spot-title">{t.name}</h2>
-          <p className="muted">{t.author} · <span className={`badge badge-${t.type}`}>{TYPE_LABEL[t.type]}</span></p>
+          <a href={href}><h3 className="spot-title">{t.name}</h3></a>
+          {t.tags?.length > 0 && (
+            <div className="spot-tags">{t.tags.map((g) => <a key={g} href={`#/?tag=${encodeURIComponent(g)}`}>{g}</a>)}</div>
+          )}
           <p className="spot-desc">{t.description}</p>
-          <a className="btn btn-primary" href={`#/title/${t.id}`}>Đọc ngay</a>
+          <div className="spot-foot">
+            <i className="spot-author">{t.author}</i>
+            <b className="spot-no">TOP {index + 1}</b>
+            {count > 1 && (
+              <>
+                <button className="spot-nav" aria-label="Truyện trước" onClick={() => go(-1)}>‹</button>
+                <button className="spot-nav" aria-label="Truyện sau" onClick={() => go(1)}>›</button>
+              </>
+            )}
+          </div>
         </div>
       </div>
-      {count > 1 && (
-        <>
-          <button className="spot-nav prev" aria-label="Truyện trước" onClick={() => go(-1)}>‹</button>
-          <button className="spot-nav next" aria-label="Truyện sau" onClick={() => go(1)}>›</button>
-          <div className="dots">
-            {titles.map((x, n) => (
-              <button key={x.id} aria-label={`Truyện ${n + 1}`} className={n === index ? 'on' : ''} onClick={() => setIndex(n)} />
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }
