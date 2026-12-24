@@ -73,3 +73,19 @@ test('cascades: deleting a chapter or title cleans reads and library', async () 
   assert.equal((await api(base, 'DELETE', '/api/titles/4', { token: admin })).status, 204);
   assert.equal((await library(user)).some((e) => e.title_id === 4), false);
 });
+
+test('history lists the user reads newest first', async () => {
+  assert.equal((await api(base, 'GET', '/api/history')).status, 401);
+  const token = await login(base, 'user', 'user123');
+  const a = await chapterId(2, 'vi', 1);
+  const b = await chapterId(6, 'vi', 2); // (title 4 is deleted by the cascade test above)
+  await api(base, 'POST', `/api/chapters/${a}/read`, { token });
+  await new Promise((r) => setTimeout(r, 1100)); // read_at has 1-second precision
+  await api(base, 'POST', `/api/chapters/${b}/read`, { token });
+  const history = (await api(base, 'GET', '/api/history', { token })).body;
+  assert.equal(history[0].chapter_id, b);
+  assert.equal(history[0].name, 'Mùa Hoa Gạo');
+  assert.equal(history[0].number, 2);
+  assert.equal(history[1].chapter_id, a);
+  assert.deepEqual(Object.keys(history[0]).sort(), ['chapter_id', 'chapter_name', 'cover_url', 'language', 'name', 'number', 'read_at', 'title_id', 'type']);
+});

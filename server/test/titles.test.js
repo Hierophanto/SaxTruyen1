@@ -209,3 +209,31 @@ test('chapter language: default vi, en allowed, per-language duplicate 409, bad 
   assert.equal((await api(base, 'PUT', `/api/chapters/${en.body.id}`, { token, body: { ...body, name: 'y' } })).status, 200);
   assert.equal((await api(base, 'GET', `/api/chapters/${en.body.id}`)).body.language, 'en', 'PUT without language keeps it');
 });
+
+test('titles carry updated_at and latest_chapter', async () => {
+  const t1 = (await api(base, 'GET', '/api/titles')).body.find((t) => t.id === 1);
+  assert.equal(typeof t1.latest_chapter, 'number');
+  assert.ok(t1.updated_at);
+  const { insertId } = await query("INSERT INTO titles (type, name) VALUES ('book', 'Empty')");
+  const empty = (await api(base, 'GET', '/api/titles')).body.find((t) => t.id === insertId);
+  assert.equal(empty.latest_chapter, null);
+  assert.equal(empty.updated_at, null);
+  await query('DELETE FROM titles WHERE id = ?', [insertId]);
+});
+
+test('random returns an existing title id', async () => {
+  const ids = (await api(base, 'GET', '/api/titles')).body.map((t) => t.id);
+  const r = await api(base, 'GET', '/api/titles/random');
+  assert.equal(r.status, 200);
+  assert.ok(ids.includes(r.body.id));
+});
+
+test('detail lists chapter times and similar titles', async () => {
+  const t = (await api(base, 'GET', '/api/titles/1')).body;
+  assert.ok(t.chapters.every((c) => c.created_at));
+  const ids = t.similar.map((s) => s.id);
+  assert.ok(ids.includes(3), 'Mèo Con shares Phiêu lưu');
+  assert.ok(!ids.includes(1));
+  assert.ok(ids.length <= 6);
+  assert.deepEqual(Object.keys(t.similar[0]).sort(), ['avg_rating', 'cover_url', 'id', 'name', 'type']);
+});

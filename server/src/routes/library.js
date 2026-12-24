@@ -42,6 +42,20 @@ router.put('/library/:titleId', requireUser, async (req, res) => {
   res.json({ status });
 });
 
+// The user's last 100 chapter reads, newest first.
+router.get('/history', requireUser, async (req, res) => {
+  res.json(await query(
+    `SELECT r.chapter_id, r.read_at, c.number, c.name AS chapter_name, c.language,
+       t.id AS title_id, t.name, t.type, t.cover_url
+     FROM chapter_reads r
+     JOIN chapters c ON c.id = r.chapter_id
+     JOIN titles t ON t.id = c.title_id
+     WHERE r.user_id = ?
+     ORDER BY r.read_at DESC, r.chapter_id DESC LIMIT 100`,
+    [req.user.id],
+  ));
+});
+
 // Marks a chapter as read (dimmed in the chapter list). Unknown chapter -> foreign key error -> 404.
 router.post('/chapters/:id/read', requireUser, async (req, res) => {
   const chapterId = parseId(req.params.id);

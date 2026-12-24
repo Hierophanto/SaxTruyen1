@@ -9,10 +9,13 @@ const notFound = (res) => res.status(404).json({ error: 'Not found' });
 
 // CAST: mysql2 returns DECIMAL as a string, DOUBLE as a number (or null when no ratings).
 // tag_list: tag names joined with '|' (split into an array by withTags).
+// updated_at / latest_chapter: the newest chapter (null when the title has none).
 const SELECT_TITLE = `
   SELECT t.*, CAST(ROUND(AVG(c.rating), 1) AS DOUBLE) AS avg_rating,
     (SELECT GROUP_CONCAT(g.name ORDER BY g.name SEPARATOR '|') FROM title_tags tt JOIN tags g ON g.id = tt.tag_id
-     WHERE tt.title_id = t.id) AS tag_list
+     WHERE tt.title_id = t.id) AS tag_list,
+    (SELECT MAX(ch.created_at) FROM chapters ch WHERE ch.title_id = t.id) AS updated_at,
+    (SELECT ch.number FROM chapters ch WHERE ch.title_id = t.id ORDER BY ch.created_at DESC, ch.id DESC LIMIT 1) AS latest_chapter
   FROM titles t LEFT JOIN comments c ON c.title_id = t.id`;
 
 const withTags = ({ tag_list, ...t }) => ({ ...t, tags: tag_list ? tag_list.split('|') : [] });
@@ -42,6 +45,11 @@ router.get('/titles/featured', async (req, res) => {
   title ? res.json(title) : notFound(res);
 });
 
+router.get('/titles/random', async (req, res) => {
+  const [row] = await query('SELECT id FROM titles ORDER BY RAND() LIMIT 1');
+  row ? res.json({ id: row.id }) : notFound(res);
+});
+
 router.get('/titles/:id', async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return notFound(res);
@@ -49,7 +57,18 @@ router.get('/titles/:id', async (req, res) => {
   const title = await findTitle(id);
   if (!title) return notFound(res);
   // ENUM order puts 'vi' before 'en'.
-  title.chapters = await query('SELECT id, number, name, language FROM chapters WHERE title_id = ? ORDER BY language, number', [id]);
+  title.chapters = await query('SELECT id, number, name, language, created_at FROM chapters WHERE title_id = ? ORDER BY language, number', [id]);
+  // Up to 6 titles sharing the most tags with this one.
+  title.similar = await query(
+    `SELECT t.id, t.name, t.type, t.cover_url,
+       (SELECT CAST(ROUND(AVG(rating), 1) AS DOUBLE) FROM comments WHERE title_id = t.id) AS avg_rating
+     FROM title_tags mine
+     JOIN title_tags other ON other.tag_id = mine.tag_id AND other.title_id <> mine.title_id
+     JOIN titles t ON t.id = other.title_id
+     WHERE mine.title_id = ?
+     GROUP BY t.id ORDER BY COUNT(*) DESC, t.views DESC, t.id LIMIT 6`,
+    [id],
+  );
   title.tags = await query(
     'SELECT g.id, g.name FROM title_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.title_id = ? ORDER BY g.name', [id],
   );
