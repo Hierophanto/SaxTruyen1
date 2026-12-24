@@ -1,6 +1,7 @@
 import StarRating from './StarRating.jsx';
 
 export const TYPE_LABEL = { comic: 'Truyện tranh', book: 'Truyện chữ' };
+export const STATUS_LABEL = { reading: 'Đang đọc', plan: 'Dự định đọc', completed: 'Đã đọc xong', dropped: 'Bỏ dở' };
 
 export function Cover({ title, className = 'cover' }) {
   return (

@@ -2,26 +2,32 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { TYPE_LABEL } from '../components/TitleCard.jsx';
 
-// Title CRUD + chapter editor. onChange lets the dashboard refresh its stats.
-export default function AdminTitles({ onChange }) {
+// Title CRUD (with tags) + chapter editor (with language).
+export default function AdminTitles() {
   const [titles, setTitles] = useState([]);
+  const [tags, setTags] = useState([]);
   const [editing, setEditing] = useState(null); // null = closed, {} = new, title = edit
   const [chaptersOf, setChaptersOf] = useState(null);
   const [error, setError] = useState('');
 
   const load = () => api('/api/titles').then(setTitles).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    api('/api/tags').then(setTags).catch((e) => setError(e.message));
+  }, []);
 
   async function save(e) {
     e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget));
+    const f = new FormData(e.currentTarget);
+    const tag_ids = f.getAll('tag_ids').map(Number);
+    f.delete('tag_ids');
+    const body = { ...Object.fromEntries(f), tag_ids };
     try {
       if (editing.id) await api(`/api/titles/${editing.id}`, { method: 'PUT', body });
       else await api('/api/titles', { method: 'POST', body });
       setEditing(null);
       setError('');
       load();
-      onChange();
     } catch (err) {
       setError(err.message);
     }
@@ -32,13 +38,12 @@ export default function AdminTitles({ onChange }) {
     await api(`/api/titles/${t.id}`, { method: 'DELETE' }).catch((e) => alert(e.message));
     if (chaptersOf?.id === t.id) setChaptersOf(null);
     load();
-    onChange();
   }
 
   return (
     <>
       <div className="section-head">
-        <h2 className="section-title">Truyện ({titles.length})</h2>
+        <h1>Truyện ({titles.length})</h1>
         <button className="btn btn-primary btn-sm" onClick={() => setEditing({})}>+ Thêm truyện</button>
       </div>
 
@@ -57,6 +62,15 @@ export default function AdminTitles({ onChange }) {
             <label>Ảnh bìa (URL)<input name="cover_url" maxLength={255} placeholder="VD: /images/cover-1.png" defaultValue={editing.cover_url} /></label>
           </div>
           <label>Mô tả<textarea name="description" maxLength={5000} defaultValue={editing.description} /></label>
+          <fieldset className="tag-boxes">
+            <legend>Thể loại</legend>
+            {tags.map((tag) => (
+              <label key={tag.id}>
+                <input type="checkbox" name="tag_ids" value={tag.id} defaultChecked={editing.tags?.includes(tag.name)} />
+                {tag.name}
+              </label>
+            ))}
+          </fieldset>
           {error && <p className="error">{error}</p>}
           <div className="form-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Huỷ</button>
@@ -67,12 +81,13 @@ export default function AdminTitles({ onChange }) {
 
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Tên</th><th>Loại</th><th>Lượt xem</th><th /></tr></thead>
+          <thead><tr><th>Tên</th><th>Loại</th><th>Thể loại</th><th>Lượt xem</th><th /></tr></thead>
           <tbody>
             {titles.map((t) => (
               <tr key={t.id}>
                 <td><a href={`#/title/${t.id}`}>{t.name}</a></td>
                 <td className="nowrap">{TYPE_LABEL[t.type]}</td>
+                <td className="muted">{t.tags.join(', ')}</td>
                 <td>{t.views.toLocaleString('vi-VN')}</td>
                 <td className="actions">
                   <button className="btn btn-sm" onClick={() => setEditing(t)}>Sửa</button>
@@ -99,7 +114,8 @@ function ChapterEditor({ title, onClose }) {
   const load = () => api(`/api/titles/${title.id}`).then((t) => setChapters(t.chapters)).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
 
-  const nextNumber = chapters.reduce((max, c) => Math.max(max, c.number), 0) + 1;
+  // Next free Vietnamese chapter number (the default language).
+  const nextNumber = chapters.filter((c) => c.language === 'vi').reduce((max, c) => Math.max(max, c.number), 0) + 1;
 
   async function edit(c) {
     try {
@@ -112,7 +128,7 @@ function ChapterEditor({ title, onClose }) {
   async function save(e) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body = { number: Number(f.get('number')), name: f.get('name'), content: f.get('content') };
+    const body = { number: Number(f.get('number')), name: f.get('name'), content: f.get('content'), language: f.get('language') };
     try {
       if (editing.id) await api(`/api/chapters/${editing.id}`, { method: 'PUT', body });
       else await api(`/api/titles/${title.id}/chapters`, { method: 'POST', body });
@@ -120,7 +136,7 @@ function ChapterEditor({ title, onClose }) {
       setError('');
       load();
     } catch (err) {
-      setError(err.status === 409 ? 'Số chương đã tồn tại' : err.message);
+      setError(err.status === 409 ? 'Số chương đã tồn tại trong ngôn ngữ này' : err.message);
     }
   }
 
@@ -147,10 +163,18 @@ function ChapterEditor({ title, onClose }) {
           <div className="form-row">
             <label>Số chương<input name="number" type="number" min={1} required defaultValue={editing.number ?? nextNumber} /></label>
             <label>Tên chương<input name="name" required maxLength={200} defaultValue={editing.name ?? `Chương ${nextNumber}`} /></label>
+            <label>Ngôn ngữ
+              <select name="language" defaultValue={editing.language ?? 'vi'}>
+                <option value="vi">Tiếng Việt</option>
+                <option value="en">English</option>
+              </select>
+            </label>
           </div>
           <label>Nội dung
             <textarea name="content" required rows={10} defaultValue={editing.content}
-              placeholder={title.type === 'comic' ? 'Mỗi dòng một đường dẫn ảnh, VD: /images/page-1.png' : 'Nội dung chương (cách đoạn bằng một dòng trống)'} />
+              placeholder={title.type === 'comic'
+                ? 'Mỗi dòng một trang: ảnh gốc | ảnh tiết kiệm dữ liệu (tuỳ chọn)\nVD: /images/page-1.png | /images/saver/page-1.jpg'
+                : 'Nội dung chương (cách đoạn bằng một dòng trống)'} />
           </label>
           <div className="form-actions">
             <button type="button" className="btn btn-ghost" onClick={() => setEditing(null)}>Huỷ</button>
@@ -163,7 +187,7 @@ function ChapterEditor({ title, onClose }) {
       <ul className="chapter-list">
         {chapters.map((c) => (
           <li key={c.id} className="chapter-row">
-            <a href={`#/read/${c.id}`}><b>Chương {c.number}</b><span>{c.name}</span></a>
+            <a href={`#/read/${c.id}`}><b>Chương {c.number}</b><span>{c.name}</span><span className="lang">{c.language.toUpperCase()}</span></a>
             <span className="actions">
               <button className="btn btn-sm" onClick={() => edit(c)}>Sửa</button>
               <button className="btn btn-danger btn-sm" onClick={() => remove(c)}>Xoá</button>

@@ -6,7 +6,8 @@ import Home from './pages/Home.jsx';
 import TitleDetail from './pages/TitleDetail.jsx';
 import Reader from './pages/Reader.jsx';
 import About from './pages/About.jsx';
-import Admin from './pages/Admin.jsx';
+import AdminLayout from './components/AdminLayout.jsx';
+import Library from './pages/Library.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -28,12 +29,15 @@ export default function App() {
   }, []);
 
   const route = matchRoute(hash);
+  // The admin area has its own layout (no reader header, side menu or footer).
+  if (route.page === 'admin') return <AdminLayout user={user} setUser={setUser} section={route.section} />;
+
   const pages = {
     home: <Home search={search} type={route.type} tag={route.tag} />,
     title: <TitleDetail id={route.id} user={user} />,
     read: <Reader id={route.id} user={user} />,
     about: <About />,
-    admin: <Admin user={user} />,
+    library: <Library user={user} />,
     login: <Login setUser={setUser} />,
     register: <Register setUser={setUser} />,
   };

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { readIds } from '../lib/reads.js';
-import { Cover, TYPE_LABEL } from '../components/TitleCard.jsx';
+import { Cover, TYPE_LABEL, STATUS_LABEL } from '../components/TitleCard.jsx';
 import StarRating from '../components/StarRating.jsx';
 import CommentSection from '../components/CommentSection.jsx';
 import NotFound from './NotFound.jsx';
 
-export const STATUS_LABEL = { reading: 'Đang đọc', plan: 'Dự định đọc', completed: 'Đã đọc xong', dropped: 'Bỏ dở' };
 const LANG_LABEL = { vi: 'Tiếng Việt', en: 'English' };
 
 const average = (comments) =>
