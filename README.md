@@ -43,6 +43,7 @@ npm install
 cp .env.example .env        # then set DB_PASS
 cp .env.example .env.test   # then set DB_PASS and DB_NAME=saxtruyen_test (tests wipe this DB)
 npm run seed                # creates DB "saxtruyen" + sample data
+npm run import              # optional: adds 15 real manga (MangaDex) + 15 novels (Project Gutenberg), needs internet
 npm start                   # http://localhost:3000
 npm test                    # refuses to run unless DB_NAME ends in _test
 ```
@@ -50,6 +51,14 @@ npm test                    # refuses to run unless DB_NAME ends in _test
 Sample logins: `admin / admin123` (admin), `user / user123` (user).
 
 `npm run seed` resets **all** data: titles, comments, library and read marks, and the admin password, which goes back to `admin123`.
+
+### Real content (`npm run import`)
+
+- **Manga:** the 15 most-followed safe titles on [MangaDex](https://mangadex.org) that still have readable Vietnamese or English chapters. Their chapter lists are stored, but the pages are not. They are read live through the server (`/api/mangadex/...`, full quality or data-saver), so reading them needs internet. The title page credits MangaDex, and chapter names credit the translation group.
+- **Novels:** 15 public-domain classics from [Project Gutenberg](https://www.gutenberg.org), with the full text stored and split into chapters.
+- **Covers** are saved under `server/public/images/imported/`, which is not committed.
+- **Running it again** adds nothing. `npm run seed` removes the imported titles, so run the import again afterwards.
+- **MangaDex's rules:** credit MangaDex and the groups, and no ads that earn money. The homepage popup only promotes our own titles. Keep the site private rather than publishing other people's translations.
 
 ## Web (dev)
 

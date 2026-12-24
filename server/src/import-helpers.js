@@ -70,7 +70,9 @@ export function gutenbergChapters(text) {
 
   const heads = body.flatMap((l, i) => {
     const m = l.trim().match(HEADING);
-    return m ? [{ i, name: (m[2] || l.trim()).slice(0, 200) }] : [];
+    if (!m) return [];
+    const title = m[2].replace(/^[\s.:\]-]+|[\s.\]]+$/g, ''); // "CHAPTER I.]" (illustration caption) -> ""
+    return [{ i, name: (/\p{L}/u.test(title) ? title : `Chapter ${m[1]}`).slice(0, 200) }];
   });
   const sections = heads
     .map((h, k) => ({ name: h.name, text: body.slice(h.i + 1, heads[k + 1]?.i ?? body.length).join('\n') }))

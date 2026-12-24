@@ -71,3 +71,8 @@ test('gutenbergChapters falls back to parts', () => {
   assert.ok(parts.every((p) => p.content.length <= 22_000));
   assert.deepEqual(parts.flatMap((p) => p.content.split('\n\n')), paragraphs);
 });
+
+test('gutenbergChapters names untitled chapters "Chapter N"', () => {
+  const text = ['*** START OF X ***', 'CHAPTER I.]', '', chapterText(1), 'CHAPTER II.', '', chapterText(2), 'Chapter 3', '', chapterText(3), '*** END OF X ***'].join('\n');
+  assert.deepEqual(gutenbergChapters(text).map((c) => c.name), ['Chapter I', 'Chapter II', 'Chapter 3']);
+});
