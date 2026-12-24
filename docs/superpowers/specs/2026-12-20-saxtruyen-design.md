@@ -1,4 +1,4 @@
-11# SaxTruyen — Design
+# SaxTruyen — Design
 
 Date: 2026-12-20
 
