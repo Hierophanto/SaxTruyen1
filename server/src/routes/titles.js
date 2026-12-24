@@ -7,19 +7,32 @@ const router = Router();
 const notFound = (res) => res.status(404).json({ error: 'Not found' });
 
 // CAST: mysql2 returns DECIMAL as a string, DOUBLE as a number (or null when no ratings).
+// tag_list: tag names joined with '|' (split into an array by withTags).
 const SELECT_TITLE = `
-  SELECT t.*, CAST(ROUND(AVG(c.rating), 1) AS DOUBLE) AS avg_rating
+  SELECT t.*, CAST(ROUND(AVG(c.rating), 1) AS DOUBLE) AS avg_rating,
+    (SELECT GROUP_CONCAT(g.name ORDER BY g.name SEPARATOR '|') FROM title_tags tt JOIN tags g ON g.id = tt.tag_id
+     WHERE tt.title_id = t.id) AS tag_list
   FROM titles t LEFT JOIN comments c ON c.title_id = t.id`;
 
-const findTitle = async (id) => (await query(`${SELECT_TITLE} WHERE t.id = ? GROUP BY t.id`, [id]))[0];
+const withTags = ({ tag_list, ...t }) => ({ ...t, tags: tag_list ? tag_list.split('|') : [] });
+
+const findTitle = async (id) => {
+  const [row] = await query(`${SELECT_TITLE} WHERE t.id = ? GROUP BY t.id`, [id]);
+  return row && withTags(row);
+};
+
+router.get('/tags', async (req, res) => {
+  res.json(await query('SELECT id, name FROM tags ORDER BY name'));
+});
 
 router.get('/titles', async (req, res) => {
   const { type } = req.query;
   const filter = type === 'comic' || type === 'book';
-  res.json(await query(
+  const rows = await query(
     `${SELECT_TITLE} ${filter ? 'WHERE t.type = ?' : ''} GROUP BY t.id ORDER BY t.created_at DESC, t.id DESC`,
     filter ? [type] : [],
-  ));
+  );
+  res.json(rows.map(withTags));
 });
 
 // Registered before /titles/:id so "featured" isn't read as an id.
@@ -36,6 +49,21 @@ router.get('/titles/:id', async (req, res) => {
   if (!title) return notFound(res);
   // ENUM order puts 'vi' before 'en'.
   title.chapters = await query('SELECT id, number, name, language FROM chapters WHERE title_id = ? ORDER BY language, number', [id]);
+  title.tags = await query(
+    'SELECT g.id, g.name FROM title_tags tt JOIN tags g ON g.id = tt.tag_id WHERE tt.title_id = ? ORDER BY g.name', [id],
+  );
+  // The logged-in reader's library status and read chapters (dimmed in the chapter list).
+  title.my = null;
+  title.read_ids = [];
+  if (req.user) {
+    const [lib] = await query('SELECT status FROM library WHERE user_id = ? AND title_id = ?', [req.user.id, id]);
+    title.my = lib ? { status: lib.status } : null;
+    const reads = await query(
+      'SELECT r.chapter_id FROM chapter_reads r JOIN chapters c ON c.id = r.chapter_id WHERE r.user_id = ? AND c.title_id = ?',
+      [req.user.id, id],
+    );
+    title.read_ids = reads.map((r) => r.chapter_id);
+  }
   res.json(title);
 });
 
@@ -47,7 +75,16 @@ router.get('/chapters/:id', async (req, res) => {
      FROM chapters ch JOIN titles t ON t.id = ch.title_id WHERE ch.id = ?`,
     [parseId(req.params.id)],
   );
-  chapter ? res.json(chapter) : notFound(res);
+  if (!chapter) return notFound(res);
+  chapter.siblings = await query(
+    'SELECT id, number, name FROM chapters WHERE title_id = ? AND language = ? ORDER BY number',
+    [chapter.title_id, chapter.language],
+  );
+  chapter.translations = await query(
+    'SELECT language, id FROM chapters WHERE title_id = ? AND number = ? AND language <> ? ORDER BY language',
+    [chapter.title_id, chapter.number, chapter.language],
+  );
+  res.json(chapter);
 });
 
 // ---- Admin writes ----
@@ -57,31 +94,54 @@ function titleError(b) {
   return textError(b, { name: [1, 200], author: [0, 255], description: [0, 5000], cover_url: [0, 255] });
 }
 
+// tag_ids: optional array of existing tag ids (undefined = leave the title's tags alone).
+async function tagIdsError(tagIds) {
+  if (tagIds === undefined) return null;
+  if (!Array.isArray(tagIds) || !tagIds.every((n) => Number.isInteger(n) && n > 0)) return 'tag_ids must be an array of ids';
+  const ids = [...new Set(tagIds)];
+  if (!ids.length) return null;
+  const [{ n }] = await query('SELECT COUNT(*) AS n FROM tags WHERE id IN (?)', [ids]);
+  return n === ids.length ? null : 'Unknown tag';
+}
+
+// ponytail: delete + insert without a transaction; a crash in between leaves the title untagged, re-save fixes it.
+async function setTags(titleId, tagIds) {
+  if (tagIds === undefined) return;
+  const ids = [...new Set(tagIds)];
+  await query('DELETE FROM title_tags WHERE title_id = ?', [titleId]);
+  if (ids.length) await query('INSERT INTO title_tags (title_id, tag_id) VALUES ?', [ids.map((tagId) => [titleId, tagId])]);
+}
+
 function chapterError(b) {
   if (!Number.isInteger(b.number) || b.number < 1) return 'number must be a positive integer';
+  if (b.language !== undefined && b.language !== 'vi' && b.language !== 'en') return 'language must be vi or en';
   return textError(b, { name: [1, 200], content: [1, 1_000_000] });
 }
 
 router.post('/titles', requireAdmin, async (req, res) => {
   const b = req.body ?? {};
-  const error = titleError(b);
+  const error = titleError(b) || (await tagIdsError(b.tag_ids));
   if (error) return res.status(400).json({ error });
   const result = await query(
     'INSERT INTO titles (type, name, author, description, cover_url) VALUES (?, ?, ?, ?, ?)',
     [b.type, b.name, b.author, b.description, b.cover_url],
   );
+  await setTags(result.insertId, b.tag_ids);
   res.status(201).json({ id: result.insertId });
 });
 
 router.put('/titles/:id', requireAdmin, async (req, res) => {
   const b = req.body ?? {};
-  const error = titleError(b);
+  const error = titleError(b) || (await tagIdsError(b.tag_ids));
   if (error) return res.status(400).json({ error });
+  const id = parseId(req.params.id);
   const result = await query(
     'UPDATE titles SET type = ?, name = ?, author = ?, description = ?, cover_url = ? WHERE id = ?',
-    [b.type, b.name, b.author, b.description, b.cover_url, parseId(req.params.id)],
+    [b.type, b.name, b.author, b.description, b.cover_url, id],
   );
-  result.affectedRows ? res.json({ ok: true }) : notFound(res);
+  if (!result.affectedRows) return notFound(res);
+  await setTags(id, b.tag_ids);
+  res.json({ ok: true });
 });
 
 router.delete('/titles/:id', requireAdmin, async (req, res) => {
@@ -95,8 +155,8 @@ router.post('/titles/:id/chapters', requireAdmin, async (req, res) => {
   const error = chapterError(b);
   if (error) return res.status(400).json({ error });
   const result = await query(
-    'INSERT INTO chapters (title_id, number, name, content) VALUES (?, ?, ?, ?)',
-    [parseId(req.params.id), b.number, b.name, b.content],
+    'INSERT INTO chapters (title_id, language, number, name, content) VALUES (?, ?, ?, ?, ?)',
+    [parseId(req.params.id), b.language ?? 'vi', b.number, b.name, b.content],
   );
   res.status(201).json({ id: result.insertId });
 });
@@ -106,8 +166,8 @@ router.put('/chapters/:id', requireAdmin, async (req, res) => {
   const error = chapterError(b);
   if (error) return res.status(400).json({ error });
   const result = await query(
-    'UPDATE chapters SET number = ?, name = ?, content = ? WHERE id = ?',
-    [b.number, b.name, b.content, parseId(req.params.id)],
+    'UPDATE chapters SET language = COALESCE(?, language), number = ?, name = ?, content = ? WHERE id = ?',
+    [b.language ?? null, b.number, b.name, b.content, parseId(req.params.id)],
   );
   result.affectedRows ? res.json({ ok: true }) : notFound(res);
 });

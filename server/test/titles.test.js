@@ -121,3 +121,91 @@ test('duplicate chapter number in a title is 409', async () => {
   const ch2 = (await api(base, 'GET', '/api/titles/1')).body.chapters[1];
   assert.equal((await api(base, 'PUT', `/api/chapters/${ch2.id}`, { token, body })).status, 409);
 });
+
+// ---- Tags, languages, my / read_ids (reading-library plan, Task 2) ----
+const chapterId = async (titleId, language, number) =>
+  (await query('SELECT id FROM chapters WHERE title_id = ? AND language = ? AND number = ?', [titleId, language, number]))[0].id;
+const tagNames = (tags) => tags.map((t) => (typeof t === 'string' ? t : t.name)).sort();
+
+test('tags endpoint and tags on titles', async () => {
+  const tags = (await api(base, 'GET', '/api/tags')).body;
+  assert.equal(tags.length, 8);
+  assert.ok(tags.some((t) => t.name === 'Hành động'));
+  assert.ok(tags.every((t) => Number.isInteger(t.id)));
+  const list = (await api(base, 'GET', '/api/titles')).body;
+  assert.deepEqual(tagNames(list.find((t) => t.id === 1).tags), ['Hành động', 'Phiêu lưu']);
+  assert.ok(list.every((t) => Array.isArray(t.tags)));
+  const detail = (await api(base, 'GET', '/api/titles/1')).body;
+  assert.deepEqual(tagNames(detail.tags), ['Hành động', 'Phiêu lưu']);
+});
+
+test('detail: chapters carry language, VI first', async () => {
+  const d = (await api(base, 'GET', '/api/titles/1')).body;
+  assert.deepEqual(d.chapters.map((c) => [c.language, c.number]), [['vi', 1], ['vi', 2], ['vi', 3], ['en', 1], ['en', 2]]);
+});
+
+test('detail: my and read_ids', async () => {
+  const guest = (await api(base, 'GET', '/api/titles/1')).body;
+  assert.equal(guest.my, null);
+  assert.deepEqual(guest.read_ids, []);
+  const user = (await api(base, 'GET', '/api/titles/1', { token: await login(base, 'user', 'user123') })).body;
+  assert.deepEqual(user.my, { status: 'reading' });
+  assert.deepEqual(user.read_ids, [await chapterId(1, 'vi', 1)]);
+  const admin = (await api(base, 'GET', '/api/titles/1', { token: await login(base, 'admin', 'admin123') })).body;
+  assert.equal(admin.my, null);
+  assert.deepEqual(admin.read_ids, []);
+});
+
+test('chapter: language, siblings, translations, prev/next stay in language', async () => {
+  const [vi1, vi2, vi3, en1, en2] = [
+    await chapterId(1, 'vi', 1), await chapterId(1, 'vi', 2), await chapterId(1, 'vi', 3),
+    await chapterId(1, 'en', 1), await chapterId(1, 'en', 2),
+  ];
+  const a = (await api(base, 'GET', `/api/chapters/${vi1}`)).body;
+  assert.equal(a.language, 'vi');
+  assert.equal(a.prev_id, null);
+  assert.equal(a.next_id, vi2);
+  assert.deepEqual(a.siblings.map((s) => s.number), [1, 2, 3]);
+  assert.ok(a.siblings.every((s) => s.id && s.name));
+  assert.deepEqual(a.translations, [{ language: 'en', id: en1 }]);
+  const b = (await api(base, 'GET', `/api/chapters/${en2}`)).body;
+  assert.equal(b.next_id, null);
+  assert.equal(b.prev_id, en1);
+  assert.deepEqual(b.siblings.map((s) => s.id), [en1, en2]);
+  assert.deepEqual(b.translations, [{ language: 'vi', id: vi2 }]);
+  assert.deepEqual((await api(base, 'GET', `/api/chapters/${vi3}`)).body.translations, []);
+});
+
+test('admin tag_ids: set, keep on omit, clear on [], unknown 400', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  const t2 = (await api(base, 'GET', '/api/titles/2')).body;
+  const body = { type: t2.type, name: t2.name, author: t2.author, description: t2.description, cover_url: t2.cover_url };
+  const tagsOf2 = async () => (await api(base, 'GET', '/api/titles/2')).body.tags.length;
+  assert.equal((await api(base, 'PUT', '/api/titles/2', { token, body: { ...body, tag_ids: [1, 2, 3] } })).status, 200);
+  assert.equal(await tagsOf2(), 3);
+  assert.equal((await api(base, 'PUT', '/api/titles/2', { token, body })).status, 200);
+  assert.equal(await tagsOf2(), 3, 'omitted tag_ids keeps tags');
+  assert.equal((await api(base, 'PUT', '/api/titles/2', { token, body: { ...body, tag_ids: [1, 999] } })).status, 400);
+  assert.equal(await tagsOf2(), 3, 'unknown tag changes nothing');
+  assert.equal((await api(base, 'PUT', '/api/titles/2', { token, body: { ...body, tag_ids: ['x'] } })).status, 400);
+  assert.equal((await api(base, 'PUT', '/api/titles/2', { token, body: { ...body, tag_ids: [] } })).status, 200);
+  assert.equal(await tagsOf2(), 0);
+  const created = await api(base, 'POST', '/api/titles', { token, body: { ...body, name: 'Có thẻ', tag_ids: [1, 1] } });
+  assert.equal(created.status, 201);
+  assert.equal((await api(base, 'GET', `/api/titles/${created.body.id}`)).body.tags.length, 1);
+  assert.equal((await api(base, 'POST', '/api/titles', { token, body: { ...body, tag_ids: [999] } })).status, 400);
+});
+
+test('chapter language: default vi, en allowed, per-language duplicate 409, bad language 400, PUT keeps language', async () => {
+  const token = await login(base, 'admin', 'admin123');
+  const body = { number: 9, name: 'x', content: 'a' };
+  const vi = await api(base, 'POST', '/api/titles/2/chapters', { token, body });
+  assert.equal(vi.status, 201);
+  assert.equal((await api(base, 'GET', `/api/chapters/${vi.body.id}`)).body.language, 'vi');
+  const en = await api(base, 'POST', '/api/titles/2/chapters', { token, body: { ...body, language: 'en' } });
+  assert.equal(en.status, 201);
+  assert.equal((await api(base, 'POST', '/api/titles/2/chapters', { token, body: { ...body, language: 'en' } })).status, 409);
+  assert.equal((await api(base, 'POST', '/api/titles/2/chapters', { token, body: { ...body, language: 'fr' } })).status, 400);
+  assert.equal((await api(base, 'PUT', `/api/chapters/${en.body.id}`, { token, body: { ...body, name: 'y' } })).status, 200);
+  assert.equal((await api(base, 'GET', `/api/chapters/${en.body.id}`)).body.language, 'en', 'PUT without language keeps it');
+});
