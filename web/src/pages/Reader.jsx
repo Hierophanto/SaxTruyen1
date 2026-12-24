@@ -45,7 +45,8 @@ function BookSettings({ prefs, setPrefs }) {
     <div className="reader-settings" aria-label="Cài đặt đọc">
       <button className="btn btn-ghost btn-sm" disabled={i <= 0} onClick={() => setPrefs({ ...prefs, size: SIZES[i - 1] })} aria-label="Chữ nhỏ hơn">A−</button>
       <button className="btn btn-ghost btn-sm" disabled={i === SIZES.length - 1} onClick={() => setPrefs({ ...prefs, size: SIZES[i + 1] })} aria-label="Chữ lớn hơn">A+</button>
-      <button className="btn btn-ghost btn-sm" aria-pressed={prefs.paper} onClick={() => setPrefs({ ...prefs, paper: !prefs.paper })}>
+      {/* The label names the action, so no aria-pressed (it would contradict the label). */}
+      <button className="btn btn-ghost btn-sm" onClick={() => setPrefs({ ...prefs, paper: !prefs.paper })}>
         {prefs.paper ? 'Nền tối' : 'Nền giấy'}
       </button>
     </div>
@@ -55,7 +56,7 @@ function BookSettings({ prefs, setPrefs }) {
 function ComicSettings({ prefs, setPrefs }) {
   return (
     <div className="reader-settings" aria-label="Cài đặt đọc">
-      <button className="btn btn-ghost btn-sm" aria-pressed={prefs.saver} onClick={() => setPrefs({ ...prefs, saver: !prefs.saver })}>
+      <button className="btn btn-ghost btn-sm" onClick={() => setPrefs({ ...prefs, saver: !prefs.saver })}>
         {prefs.saver ? 'Chất lượng cao' : 'Tiết kiệm dữ liệu'}
       </button>
     </div>

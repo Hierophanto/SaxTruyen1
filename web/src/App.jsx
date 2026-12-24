@@ -34,7 +34,8 @@ export default function App() {
 
   const pages = {
     home: <Home search={search} type={route.type} tag={route.tag} />,
-    title: <TitleDetail id={route.id} user={user} />,
+    // key: a fresh page (tab, language filter) when going straight from one series to another
+    title: <TitleDetail key={route.id} id={route.id} user={user} />,
     read: <Reader id={route.id} user={user} />,
     about: <About />,
     library: <Library user={user} />,
