@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { query } from '../db.js';
+import { pool, query } from '../db.js';
+import { saveRating, isStars } from './titles.js';
 import { requireUser } from '../auth.js';
 import { textError, isEmail, parseId } from '../validate.js';
 
@@ -10,7 +11,10 @@ router.get('/titles/:id/comments', async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return res.status(404).json({ error: 'Not found' });
   res.json(await query(
-    'SELECT id, name, content, rating, created_at FROM comments WHERE title_id = ? ORDER BY created_at DESC, id DESC',
+    // Series comments only; each shows the writer's current rating of the series.
+    `SELECT c.id, c.name, c.content, r.stars AS rating, c.created_at
+     FROM comments c LEFT JOIN ratings r ON r.user_id = c.user_id AND r.title_id = c.title_id
+     WHERE c.title_id = ? AND c.chapter_id IS NULL ORDER BY c.created_at DESC, c.id DESC`,
     [id],
   ));
 });
@@ -20,13 +24,26 @@ router.post('/titles/:id/comments', requireUser, async (req, res) => {
   const b = req.body ?? {};
   const error = textError(b, { name: [1, 100], email: [3, 100], content: [1, 2000] })
     || (!isEmail(b.email) && 'Invalid email')
-    || ((!Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5) && 'rating must be 1-5');
+    || (!isStars(b.rating) && 'rating must be 1-5');
   if (error) return res.status(400).json({ error });
-  const result = await query(
-    'INSERT INTO comments (title_id, user_id, name, email, content, rating) VALUES (?, ?, ?, ?, ?, ?)',
-    [parseId(req.params.id), req.user.id, b.name, b.email, b.content, b.rating],
-  );
-  res.status(201).json({ id: result.insertId });
+  const titleId = parseId(req.params.id);
+  // The comment's stars are the user's one rating of the series: both saved, or neither.
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [result] = await conn.query(
+      'INSERT INTO comments (title_id, user_id, name, email, content) VALUES (?, ?, ?, ?, ?)',
+      [titleId, req.user.id, b.name, b.email, b.content],
+    );
+    await saveRating(conn, req.user.id, titleId, b.rating);
+    await conn.commit();
+    res.status(201).json({ id: result.insertId });
+  } catch (e) {
+    await conn.rollback();
+    throw e; // unknown title -> foreign key error -> 404 (app.js)
+  } finally {
+    conn.release();
+  }
 });
 
 export default router;

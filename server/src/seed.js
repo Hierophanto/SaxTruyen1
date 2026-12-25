@@ -73,11 +73,19 @@ export async function seed() {
     await conn.query("INSERT INTO library (user_id, title_id, status) VALUES (2, 1, 'reading')");
     await conn.query("INSERT INTO chapter_reads (user_id, chapter_id) SELECT 2, id FROM chapters WHERE title_id = 1 AND language = 'vi' AND number = 1");
 
-    await conn.query('INSERT INTO comments (title_id, user_id, name, email, content, rating) VALUES ?', [[
-      [1, 2, 'user', 'user@saxtruyen.local', 'Truyện hay, nét vẽ đẹp!', 5],
-      [1, 2, 'user', 'user@saxtruyen.local', 'Mong ra chương mới sớm.', 4],
-      [4, 2, 'user', 'user@saxtruyen.local', 'Văn phong nhẹ nhàng, dễ đọc.', 4],
+    await conn.query('INSERT INTO comments (title_id, user_id, name, email, content) VALUES ?', [[
+      [1, 2, 'user', 'user@saxtruyen.local', 'Truyện hay, nét vẽ đẹp!'],
+      [1, 2, 'user', 'user@saxtruyen.local', 'Mong ra chương mới sớm.'],
+      [4, 2, 'user', 'user@saxtruyen.local', 'Văn phong nhẹ nhàng, dễ đọc.'],
     ]]);
+    await conn.query('INSERT INTO ratings (user_id, title_id, stars) VALUES ?', [[[2, 1, 4], [1, 1, 5], [2, 4, 4]]]);
+    // Comments on title 1's Vietnamese chapter 1.
+    await conn.query(
+      `INSERT INTO comments (title_id, chapter_id, user_id, name, email, content)
+       SELECT 1, id, 2, 'user', 'user@saxtruyen.local', c.content FROM chapters,
+         (SELECT 'Chương đầu cuốn quá!' AS content UNION ALL SELECT 'Hóng chương 2.') c
+       WHERE title_id = 1 AND language = 'vi' AND number = 1`,
+    );
   } finally {
     await conn.end();
   }

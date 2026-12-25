@@ -40,6 +40,21 @@ test('valid comment is public immediately, unicode intact, no email leak', async
   assert.equal(row.user_id, 2);
 });
 
+test('comment stars update the one rating', async () => {
+  const token = await login(base, 'user', 'user123');
+  await api(base, 'PUT', '/api/titles/2/rating', { token, body: { stars: 3 } });
+  assert.equal((await api(base, 'POST', '/api/titles/2/comments', { token, body: good })).status, 201);
+  let t = (await api(base, 'GET', '/api/titles/2')).body;
+  assert.equal(t.rating_count, 1);
+  assert.equal(t.avg_rating, 5);
+  await api(base, 'POST', '/api/titles/2/comments', { token, body: { ...good, rating: 2 } });
+  t = (await api(base, 'GET', '/api/titles/2')).body;
+  assert.equal(t.rating_count, 1);
+  const mine = (await api(base, 'GET', '/api/titles/2/comments')).body.filter((c) => c.name === 'Lan');
+  assert.ok(mine.length >= 2);
+  assert.ok(mine.every((c) => c.rating === 2));
+});
+
 test('contact form', async () => {
   assert.equal((await api(base, 'POST', '/api/contact', { body: { name: 'An', email: 'an@x.vn', message: 'Góp ý' } })).status, 201);
   assert.equal((await api(base, 'POST', '/api/contact', { body: { name: 'An', email: 'bad', message: 'x' } })).status, 400);

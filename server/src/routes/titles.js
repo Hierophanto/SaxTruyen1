@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import { query } from '../db.js';
-import { requireAdmin } from '../auth.js';
+import { pool, query } from '../db.js';
+import { requireAdmin, requireUser } from '../auth.js';
 import { textError, parseId } from '../validate.js';
 import { pageList, pageLines } from '../mangadex.js';
 
@@ -9,14 +9,15 @@ const notFound = (res) => res.status(404).json({ error: 'Not found' });
 
 // CAST: mysql2 returns DECIMAL as a string, DOUBLE as a number (or null when no ratings).
 // tag_list: tag names joined with '|' (split into an array by withTags).
+// avg_rating / rating_count: every user's one rating (ratings table).
 // updated_at / latest_chapter: the newest chapter (null when the title has none).
 const SELECT_TITLE = `
-  SELECT t.*, CAST(ROUND(AVG(c.rating), 1) AS DOUBLE) AS avg_rating,
+  SELECT t.*, CAST(ROUND(AVG(r.stars), 1) AS DOUBLE) AS avg_rating, COUNT(r.user_id) AS rating_count,
     (SELECT GROUP_CONCAT(g.name ORDER BY g.name SEPARATOR '|') FROM title_tags tt JOIN tags g ON g.id = tt.tag_id
      WHERE tt.title_id = t.id) AS tag_list,
     (SELECT MAX(ch.created_at) FROM chapters ch WHERE ch.title_id = t.id) AS updated_at,
     (SELECT ch.number FROM chapters ch WHERE ch.title_id = t.id ORDER BY ch.created_at DESC, ch.id DESC LIMIT 1) AS latest_chapter
-  FROM titles t LEFT JOIN comments c ON c.title_id = t.id`;
+  FROM titles t LEFT JOIN ratings r ON r.title_id = t.id`;
 
 const withTags = ({ tag_list, ...t }) => ({ ...t, tags: tag_list ? tag_list.split('|') : [] });
 
@@ -45,6 +46,25 @@ router.get('/titles/featured', async (req, res) => {
   title ? res.json(title) : notFound(res);
 });
 
+// db: the pool, or a connection inside a transaction. A second rating by the same user replaces the first.
+export const saveRating = (db, userId, titleId, stars) =>
+  db.query('INSERT INTO ratings (user_id, title_id, stars) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE stars = VALUES(stars)', [userId, titleId, stars]);
+
+const myRating = async (userId, titleId) =>
+  (await query('SELECT stars FROM ratings WHERE user_id = ? AND title_id = ?', [userId, titleId]))[0]?.stars ?? null;
+
+export const isStars = (n) => Number.isInteger(n) && n >= 1 && n <= 5;
+
+router.put('/titles/:id/rating', requireUser, async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return notFound(res);
+  const { stars } = req.body ?? {};
+  if (!isStars(stars)) return res.status(400).json({ error: 'stars must be 1-5' });
+  await saveRating(pool, req.user.id, id, stars); // unknown title -> foreign key error -> 404 (app.js)
+  const [sum] = await query('SELECT CAST(ROUND(AVG(stars), 1) AS DOUBLE) AS avg_rating, COUNT(*) AS rating_count FROM ratings WHERE title_id = ?', [id]);
+  res.json({ ...sum, my_rating: stars });
+});
+
 router.get('/titles/random', async (req, res) => {
   // ?not=<id>: skip the title already open, so the button always goes somewhere.
   const [row] = await query('SELECT id FROM titles WHERE id <> ? ORDER BY RAND() LIMIT 1', [parseId(req.query.not) ?? 0]);
@@ -62,7 +82,7 @@ router.get('/titles/:id', async (req, res) => {
   // Up to 6 titles sharing the most tags with this one.
   title.similar = await query(
     `SELECT t.id, t.name, t.type, t.cover_url,
-       (SELECT CAST(ROUND(AVG(rating), 1) AS DOUBLE) FROM comments WHERE title_id = t.id) AS avg_rating
+       (SELECT CAST(ROUND(AVG(stars), 1) AS DOUBLE) FROM ratings WHERE title_id = t.id) AS avg_rating
      FROM title_tags mine
      JOIN title_tags other ON other.tag_id = mine.tag_id AND other.title_id <> mine.title_id
      JOIN titles t ON t.id = other.title_id
@@ -76,6 +96,7 @@ router.get('/titles/:id', async (req, res) => {
   // The logged-in reader's library status and read chapters (dimmed in the chapter list).
   title.my = null;
   title.read_ids = [];
+  title.my_rating = req.user ? await myRating(req.user.id, id) : null;
   if (req.user) {
     const [lib] = await query('SELECT status FROM library WHERE user_id = ? AND title_id = ?', [req.user.id, id]);
     title.my = lib ? { status: lib.status } : null;

@@ -16,7 +16,7 @@ test('visit increments site views', async () => {
   assert.equal(s.views, before + 2);
   assert.equal(s.titles, 6);
   assert.equal(s.users, 2);
-  assert.equal(s.comments, 3);
+  assert.equal(s.comments, 5); // 3 series + 2 chapter comments (seed)
   assert.ok(s.top.length <= 5);
   assert.deepEqual(Object.keys(s.top[0]).sort(), ['id', 'name', 'views']);
 });

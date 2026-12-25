@@ -3,6 +3,7 @@ DROP TABLE IF EXISTS chapter_reads;
 DROP TABLE IF EXISTS library;
 DROP TABLE IF EXISTS title_tags;
 DROP TABLE IF EXISTS tags;
+DROP TABLE IF EXISTS ratings;
 DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS chapters;
 DROP TABLE IF EXISTS titles;
@@ -91,15 +92,27 @@ CREATE TABLE chapter_reads (
 CREATE TABLE comments (
   id INT AUTO_INCREMENT PRIMARY KEY,
   title_id INT NOT NULL,
+  chapter_id INT NULL, -- NULL = a comment on the whole series
   user_id INT NOT NULL,
   name VARCHAR(100) NOT NULL,
   email VARCHAR(100) NOT NULL,
   content TEXT NOT NULL,
-  rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE,
+  FOREIGN KEY (chapter_id) REFERENCES chapters(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One rating per user per series; the series score is the average of these.
+CREATE TABLE ratings (
+  user_id INT NOT NULL,
+  title_id INT NOT NULL,
+  stars TINYINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, title_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 
 CREATE TABLE contacts (
   id INT AUTO_INCREMENT PRIMARY KEY,

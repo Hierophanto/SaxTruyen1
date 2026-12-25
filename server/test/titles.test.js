@@ -13,6 +13,8 @@ test('list all and by type', async () => {
   assert.ok('avg_rating' in all[0]);
   assert.equal(all.find((t) => t.id === 1).avg_rating, 4.5);
   assert.equal(all.find((t) => t.id === 2).avg_rating, null);
+  assert.equal(all.find((t) => t.id === 1).rating_count, 2);
+  assert.equal(all.find((t) => t.id === 2).rating_count, 0);
   const comics = (await api(base, 'GET', '/api/titles?type=comic')).body;
   assert.equal(comics.length, 3);
   assert.ok(comics.every((t) => t.type === 'comic'));
