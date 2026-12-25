@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, 
 import { api, imageUrl } from '../api';
 import { chapterPages, paragraphs } from '../lib/chapter';
 import { colors, s } from '../theme';
+import CommentForm, { CommentList } from '../components/CommentForm';
 
 // Full-width page; height follows the image's real proportions once known.
 function PageImage({ path }) {
@@ -18,6 +19,10 @@ export default function ChapterScreen({ route, navigation }) {
   const { id } = route.params;
   const [chapter, setChapter] = useState(null);
   const [error, setError] = useState('');
+  const [comments, setComments] = useState([]);
+  const commentsPath = `/api/chapters/${id}/comments`;
+  const loadComments = useCallback(() => api(commentsPath).then(setComments).catch(() => {}), [commentsPath]);
+  useEffect(() => { loadComments(); }, [loadComments]);
 
   const load = useCallback(async () => {
     setError('');
@@ -69,6 +74,9 @@ export default function ChapterScreen({ route, navigation }) {
       <Pressable style={[s.btn, s.btnGhost]} onPress={() => navigation.goBack()}>
         <Text style={s.btnText}>Về trang truyện</Text>
       </Pressable>
+      <Text style={s.h2}>Bình luận chương ({comments.length})</Text>
+      <CommentForm path={commentsPath} onPosted={loadComments} />
+      <CommentList comments={comments} />
     </View>
   );
 

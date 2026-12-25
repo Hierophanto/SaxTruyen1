@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
 import { colors } from '../theme';
+import { starParts } from '../lib/rating';
 
-// Display: <StarRating value={4.5} />   Input: <StarRating value={n} onChange={setN} />
+// Display: <StarRating value={4.3} /> (rounded to half stars)   Input: <StarRating value={n} onChange={setN} />
 export default function StarRating({ value, onChange, size = 13 }) {
   if (onChange) {
     return (
@@ -15,13 +16,21 @@ export default function StarRating({ value, onChange, size = 13 }) {
       </View>
     );
   }
-  if (value === null || value === undefined) return <Text style={{ color: colors.muted, fontSize: size }}>Chưa có đánh giá</Text>;
-  const full = Math.round(value);
+  const parts = starParts(value);
+  if (!parts) return <Text style={{ color: colors.muted, fontSize: size }}>Chưa có đánh giá</Text>;
+  const stars = (n, color) => <Text style={{ fontSize: size, color }}>{'★'.repeat(n)}</Text>;
   return (
-    <Text style={{ fontSize: size }} accessibilityLabel={`${value} trên 5 sao`}>
-      <Text style={{ color: colors.star }}>{'★'.repeat(full)}</Text>
-      <Text style={{ color: '#555' }}>{'★'.repeat(5 - full)}</Text>
-      <Text style={{ color: colors.muted }}> {value}</Text>
-    </Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${value} trên 5 sao`}>
+      {stars(parts.full, colors.star)}
+      {parts.half > 0 && (
+        // Half star: a grey star with the left half of a gold one on top.
+        <View>
+          {stars(1, '#555')}
+          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', overflow: 'hidden' }}>{stars(1, colors.star)}</View>
+        </View>
+      )}
+      {stars(parts.empty, '#555')}
+      <Text style={{ color: colors.muted, fontSize: size }}> {value}</Text>
+    </View>
   );
 }

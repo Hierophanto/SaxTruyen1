@@ -4,14 +4,11 @@ import { api, imageUrl } from '../api';
 import { colors, s } from '../theme';
 import { Cover, TypeBadge } from '../components/TitleCard';
 import StarRating from '../components/StarRating';
-import CommentForm from '../components/CommentForm';
+import CommentForm, { CommentList } from '../components/CommentForm';
+import { useAuth } from '../AuthContext';
 
 // Imported titles credit where they came from (MangaDex asks for credit wherever its chapters are read).
 const SOURCE = { mangadex: 'MangaDex', gutenberg: 'Project Gutenberg' };
-
-// Same as the website: average of the loaded comments, 1 decimal.
-const average = (comments) =>
-  comments.length ? Math.round((comments.reduce((sum, c) => sum + c.rating, 0) / comments.length) * 10) / 10 : null;
 
 export default function TitleScreen({ route, navigation }) {
   const { id } = route.params;
@@ -19,20 +16,29 @@ export default function TitleScreen({ route, navigation }) {
   const [comments, setComments] = useState([]);
   const [error, setError] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const { user, token, expire } = useAuth();
 
-  const loadComments = useCallback(() => api(`/api/titles/${id}/comments`).then(setComments).catch(() => {}), [id]);
-
-  // Loaded once on mount (each GET counts a view).
+  const commentsPath = `/api/titles/${id}/comments`;
+  // Loaded on mount and again after login/logout, so "your rating" matches the account (each GET counts a view).
   const load = useCallback(async () => {
     setError('');
     try {
-      const [t, c] = await Promise.all([api(`/api/titles/${id}`), api(`/api/titles/${id}/comments`)]);
+      const [t, c] = await Promise.all([api(`/api/titles/${id}`, { token }), api(`/api/titles/${id}/comments`)]);
       setTitle(t);
       setComments(c);
     } catch (e) {
       setError(e.status === 404 ? 'Không tìm thấy truyện' : e.message);
     }
-  }, [id]);
+  }, [id, token]);
+
+  async function rate(stars) {
+    try {
+      const r = await api(`/api/titles/${id}/rating`, { method: 'PUT', token, body: { stars } });
+      setTitle((t) => ({ ...t, ...r }));
+    } catch (e) {
+      if (e.status === 401) expire();
+    }
+  }
 
   useEffect(() => { load(); }, [load]);
 
@@ -66,12 +72,21 @@ export default function TitleScreen({ route, navigation }) {
           {title.author ? <Text style={s.muted}>{title.author}</Text> : null}
           {SOURCE[title.source?.split(':')[0]] ? <Text style={s.muted}>Nguồn: {SOURCE[title.source.split(':')[0]]}</Text> : null}
           <TypeBadge type={title.type} />
-          <StarRating value={average(comments)} size={15} />
-          <Text style={s.muted}>{title.views} lượt xem · {comments.length} bình luận</Text>
+          <StarRating value={title.avg_rating} size={15} />
+          <Text style={s.muted}>{title.rating_count} đánh giá · {title.views} lượt xem · {comments.length} bình luận</Text>
         </View>
       </View>
 
       <View style={s.content}>
+        <View style={{ gap: 6 }}>
+          <Text style={s.muted}>Đánh giá của bạn</Text>
+          {user ? <StarRating value={title.my_rating ?? 0} onChange={rate} /> : (
+            <Pressable style={[s.btn, s.btnGhost]} onPress={() => navigation.navigate('Login')}>
+              <Text style={s.btnText}>Đăng nhập để đánh giá</Text>
+            </Pressable>
+          )}
+        </View>
+
         {chapters.length > 0 && (
           <Pressable style={s.btn} onPress={() => read(chapters[0].id)}>
             <Text style={s.btnText}>Đọc từ đầu</Text>
@@ -94,19 +109,9 @@ export default function TitleScreen({ route, navigation }) {
         ))}
 
         <Text style={s.h2}>Bình luận ({comments.length})</Text>
-        <CommentForm titleId={id} onPosted={loadComments} />
-        {comments.length === 0 && <Text style={s.muted}>Chưa có bình luận nào.</Text>}
-        {comments.map((c) => (
-          <View key={c.id} style={styles.comment}>
-            <View style={styles.avatar}><Text style={s.btnText}>{c.name[0].toUpperCase()}</Text></View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={[s.text, { fontWeight: '700' }]}>{c.name}</Text>
-              <StarRating value={c.rating} />
-              <Text style={s.muted}>{new Date(c.created_at).toLocaleString('vi-VN')}</Text>
-              <Text style={s.text}>{c.content}</Text>
-            </View>
-          </View>
-        ))}
+        {/* A series comment also sets the user's rating: reload the title too. */}
+        <CommentForm path={commentsPath} rating={title.my_rating ?? 5} onPosted={load} />
+        <CommentList comments={comments} />
       </View>
     </ScrollView>
   );
@@ -116,6 +121,4 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', gap: 14, padding: 16, overflow: 'hidden' },
   cover: { width: 110 },
   row: { backgroundColor: colors.surface, borderRadius: 6, paddingVertical: 10, paddingHorizontal: 12 },
-  comment: { flexDirection: 'row', gap: 10, backgroundColor: colors.surface, borderRadius: 8, padding: 12 },
-  avatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
 });
