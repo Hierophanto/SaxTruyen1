@@ -60,14 +60,14 @@ function Comments() {
       <h1>Bình luận ({comments.length})</h1>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Truyện</th><th>Người gửi</th><th>Nội dung</th><th>Sao</th><th>Thời gian</th><th /></tr></thead>
+          <thead><tr><th>Truyện</th><th>Người gửi</th><th>Nội dung</th><th>Chương</th><th>Thời gian</th><th /></tr></thead>
           <tbody>
             {comments.map((c) => (
               <tr key={c.id}>
                 <td><a href={`#/title/${c.title_id}`}>{c.title_name}</a></td>
                 <td>{c.name}<br /><span className="muted">{c.email}</span></td>
                 <td className="cell-text">{c.content}</td>
-                <td>{c.rating}★</td>
+                <td className="nowrap">{c.chapter_id ? `Chương ${c.chapter_number} (${c.chapter_language.toUpperCase()})` : '—'}</td>
                 <td className="nowrap">{date(c.created_at)}</td>
                 <td><button className="btn btn-danger btn-sm" onClick={() => remove(c.id)}>Xoá</button></td>
               </tr>

@@ -382,6 +382,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .prose { max-width: 70ch; margin: 24px auto; font-size: 1.1rem; line-height: 1.8; }
 .prose p { margin: 0 0 1.1em; }
 .reader-end { margin-top: 24px; }
+.chapter-comments { max-width: 760px; margin: 32px auto 0; padding: 0 16px; }
 
 @media (min-width: 800px) {
   .detail-banner { margin: -24px -20px 0; padding: 40px 32px 28px; }

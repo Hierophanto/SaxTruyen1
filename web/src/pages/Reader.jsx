@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { chapterPages, paragraphs, chapterTitle } from '../lib/chapter.js';
 import { markRead } from '../lib/reads.js';
 import NotFound from './NotFound.jsx';
+import CommentSection from '../components/CommentSection.jsx';
 
 const LANG_LABEL = { vi: 'Tiếng Việt', en: 'English' };
 const go = (id) => { location.hash = `#/read/${id}`; };
@@ -147,6 +148,9 @@ export default function Reader({ id, user }) {
   const [chapter, setChapter] = useState(null);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0); // bumped by "Thử lại"
+  const [comments, setComments] = useState([]);
+  const commentsPath = `/api/chapters/${id}/comments`;
+  const loadComments = () => api(commentsPath).then(setComments).catch(() => {});
   const [prefs, setPrefsState] = useState(loadPrefs);
 
   function setPrefs(next) {
@@ -161,6 +165,10 @@ export default function Reader({ id, user }) {
       .then(setChapter)
       .catch(setError);
   }, [id, attempt]);
+  useEffect(() => {
+    setComments([]);
+    loadComments();
+  }, [id]);
 
   // Mark as read once we know who is reading: the account (database) or the browser (guest).
   useEffect(() => {
@@ -218,6 +226,10 @@ export default function Reader({ id, user }) {
       <div className="reader-end">
         <ChapterNav chapter={chapter} />
       </div>
+      <section className="chapter-comments">
+        <h2 className="section-title">Bình luận chương ({comments.length})</h2>
+        <CommentSection path={commentsPath} user={user} comments={comments} onPosted={loadComments} />
+      </section>
       <Progress pages={pages.length} />
     </article>
   );
