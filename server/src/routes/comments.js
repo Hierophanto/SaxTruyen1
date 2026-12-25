@@ -5,11 +5,16 @@ import { requireUser } from '../auth.js';
 import { textError, isEmail, parseId } from '../validate.js';
 
 const router = Router();
+const notFound = (res) => res.status(404).json({ error: 'Not found' });
+
+// Name, email and content: the same rules for series and chapter comments.
+const commentError = (b) =>
+  textError(b, { name: [1, 100], email: [3, 100], content: [1, 2000] }) || (!isEmail(b.email) && 'Invalid email');
 
 // Public list: email is deliberately not exposed.
 router.get('/titles/:id/comments', async (req, res) => {
   const id = parseId(req.params.id);
-  if (!id) return res.status(404).json({ error: 'Not found' });
+  if (!id) return notFound(res);
   res.json(await query(
     // Series comments only; each shows the writer's current rating of the series.
     `SELECT c.id, c.name, c.content, r.stars AS rating, c.created_at
@@ -22,9 +27,7 @@ router.get('/titles/:id/comments', async (req, res) => {
 // Unknown title -> foreign key error -> 404 (handled in app.js).
 router.post('/titles/:id/comments', requireUser, async (req, res) => {
   const b = req.body ?? {};
-  const error = textError(b, { name: [1, 100], email: [3, 100], content: [1, 2000] })
-    || (!isEmail(b.email) && 'Invalid email')
-    || (!isStars(b.rating) && 'rating must be 1-5');
+  const error = commentError(b) || (!isStars(b.rating) && 'rating must be 1-5');
   if (error) return res.status(400).json({ error });
   const titleId = parseId(req.params.id);
   // The comment's stars are the user's one rating of the series: both saved, or neither.
@@ -44,6 +47,31 @@ router.post('/titles/:id/comments', requireUser, async (req, res) => {
   } finally {
     conn.release();
   }
+});
+
+// Chapter comments: no stars.
+router.get('/chapters/:id/comments', async (req, res) => {
+  const id = parseId(req.params.id);
+  const [chapter] = id ? await query('SELECT id FROM chapters WHERE id = ?', [id]) : [];
+  if (!chapter) return notFound(res);
+  res.json(await query(
+    'SELECT id, name, content, created_at FROM comments WHERE chapter_id = ? ORDER BY created_at DESC, id DESC',
+    [id],
+  ));
+});
+
+router.post('/chapters/:id/comments', requireUser, async (req, res) => {
+  const b = req.body ?? {};
+  const error = commentError(b);
+  if (error) return res.status(400).json({ error });
+  const id = parseId(req.params.id);
+  const [chapter] = id ? await query('SELECT title_id FROM chapters WHERE id = ?', [id]) : [];
+  if (!chapter) return notFound(res);
+  const result = await query(
+    'INSERT INTO comments (title_id, chapter_id, user_id, name, email, content) VALUES (?, ?, ?, ?, ?, ?)',
+    [chapter.title_id, id, req.user.id, b.name, b.email, b.content],
+  );
+  res.status(201).json({ id: result.insertId });
 });
 
 export default router;

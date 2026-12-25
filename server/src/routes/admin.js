@@ -22,8 +22,9 @@ router.get('/admin/stats', requireAdmin, async (req, res) => {
 
 router.get('/admin/comments', requireAdmin, async (req, res) => {
   res.json(await query(
-    `SELECT c.id, c.title_id, t.name AS title_name, c.name, c.email, c.content, c.created_at
-     FROM comments c JOIN titles t ON t.id = c.title_id
+    `SELECT c.id, c.title_id, t.name AS title_name, c.chapter_id, ch.number AS chapter_number, ch.language AS chapter_language,
+       c.name, c.email, c.content, c.created_at
+     FROM comments c JOIN titles t ON t.id = c.title_id LEFT JOIN chapters ch ON ch.id = c.chapter_id
      ORDER BY c.created_at DESC, c.id DESC`,
   ));
 });

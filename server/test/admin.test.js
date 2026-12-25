@@ -36,6 +36,9 @@ test('list and delete comments, list contacts', async () => {
   assert.ok(list.length >= 3);
   assert.ok(list[0].title_name);
   assert.ok(list[0].email);
+  assert.ok(list.some((c) => c.chapter_number === 1 && c.chapter_language === 'vi'), 'a chapter comment');
+  assert.ok(list.some((c) => c.chapter_id === null), 'a series comment');
+  assert.ok(list.every((c) => !('rating' in c)));
   assert.equal((await api(base, 'DELETE', `/api/comments/${list[0].id}`, { token })).status, 204);
   assert.equal((await api(base, 'DELETE', `/api/comments/${list[0].id}`, { token })).status, 404);
   assert.equal((await api(base, 'DELETE', '/api/comments/abc', { token })).status, 404);
