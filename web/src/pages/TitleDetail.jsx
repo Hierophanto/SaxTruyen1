@@ -55,6 +55,7 @@ export default function TitleDetail({ id, user }) {
   async function rate(stars) {
     try {
       setTitle({ ...title, ...(await api(`/api/titles/${id}/rating`, { method: 'PUT', body: { stars } })) });
+      loadComments(); // your own comments show your current stars
     } catch (e) {
       alert(e.message);
     }

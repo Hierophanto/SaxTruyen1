@@ -35,6 +35,7 @@ export default function TitleScreen({ route, navigation }) {
     try {
       const r = await api(`/api/titles/${id}/rating`, { method: 'PUT', token, body: { stars } });
       setTitle((t) => ({ ...t, ...r }));
+      api(commentsPath).then(setComments).catch(() => {}); // your own comments show your current stars (no view counted)
     } catch (e) {
       if (e.status === 401) expire();
     }
