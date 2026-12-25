@@ -248,6 +248,9 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .badge-book { background: #0ea5a4; }
 .stars { color: #555; font-size: 0.85rem; letter-spacing: 1px; }
 .stars .on { color: #f5b301; }
+.stars .half { background: linear-gradient(90deg, #f5b301 50%, #555 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.my-rating { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; color: var(--muted); font-size: 0.9rem; }
+.my-rating .stars-input button { font-size: 1.3rem; }
 .stars b { color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .stars-input { display: flex; gap: 2px; }
 .stars-input button { padding: 0 2px; border: 0; background: none; color: #555; font-size: 1.6rem; line-height: 1; cursor: pointer; }
@@ -386,7 +389,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
   .detail-cover { width: 200px; }
   .detail-info { align-items: flex-start; }
   .detail-title { font-size: 2.2rem; }
-  .detail-stats { justify-content: flex-start; }
+  .detail-stats, .my-rating { justify-content: flex-start; }
   .form-row { grid-template-columns: 1fr 1fr; }
   .reader > .reader-nav { margin: -24px -20px 0; padding: 10px 20px; }
   .strip { margin: 0; }

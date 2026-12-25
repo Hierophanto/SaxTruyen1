@@ -2,8 +2,12 @@ import { useState } from 'react';
 import { api } from '../lib/api.js';
 import StarRating from './StarRating.jsx';
 
-export default function CommentSection({ titleId, user, comments, onPosted }) {
-  const [rating, setRating] = useState(5);
+// path: where to post (a series or a chapter). rating: the series stars to start from (the user's own
+// rating); leave it out for chapter comments, which have no stars.
+export default function CommentSection({ path, user, comments, onPosted, rating }) {
+  const withStars = rating !== undefined;
+  const [picked, setPicked] = useState(null); // null = follow the user's current rating
+  const stars = picked ?? rating;
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -14,12 +18,10 @@ export default function CommentSection({ titleId, user, comments, onPosted }) {
     setSending(true);
     setError('');
     try {
-      await api(`/api/titles/${titleId}/comments`, {
-        method: 'POST',
-        body: { name: f.get('name'), email: f.get('email'), content: f.get('content'), rating },
-      });
+      const body = { name: f.get('name'), email: f.get('email'), content: f.get('content') };
+      await api(path, { method: 'POST', body: withStars ? { ...body, rating: stars } : body });
       form.content.value = '';
-      setRating(5);
+      setPicked(null);
       onPosted();
     } catch (err) {
       setError(err.status === 401 ? 'Phiên đăng nhập đã hết, hãy đăng nhập lại' : err.message);
@@ -36,9 +38,9 @@ export default function CommentSection({ titleId, user, comments, onPosted }) {
             <label>Tên<input name="name" required maxLength={100} defaultValue={user.username} /></label>
             <label>Email<input name="email" type="email" required maxLength={100} defaultValue={user.email} /></label>
           </div>
-          <label>Bình luận<textarea name="content" required maxLength={2000} placeholder="Bạn nghĩ gì về truyện này?" /></label>
+          <label>Bình luận<textarea name="content" required maxLength={2000} placeholder={withStars ? 'Bạn nghĩ gì về truyện này?' : 'Bạn nghĩ gì về chương này?'} /></label>
           <div className="form-actions">
-            <StarRating value={rating} onChange={setRating} />
+            {withStars && <StarRating value={stars} onChange={setPicked} label="Đánh giá truyện" />}
             <button className="btn btn-primary" disabled={sending}>Gửi bình luận</button>
           </div>
           {error && <p className="error">{error}</p>}
@@ -53,7 +55,7 @@ export default function CommentSection({ titleId, user, comments, onPosted }) {
           <span className="avatar">{c.name[0].toUpperCase()}</span>
           <div>
             <p className="comment-meta">
-              <b>{c.name}</b> <StarRating value={c.rating} />
+              <b>{c.name}</b> {typeof c.rating === 'number' && <StarRating value={c.rating} />}
               <time className="muted" dateTime={c.created_at}>{new Date(c.created_at).toLocaleString('vi-VN')}</time>
             </p>
             <p className="comment-body">{c.content}</p>

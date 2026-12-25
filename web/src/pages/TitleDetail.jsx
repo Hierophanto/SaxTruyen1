@@ -11,9 +11,6 @@ import NotFound from './NotFound.jsx';
 
 const LANG_LABEL = { vi: 'Tiếng Việt', en: 'English' };
 
-const average = (comments) =>
-  comments.length ? Math.round((comments.reduce((s, c) => s + c.rating, 0) / comments.length) * 10) / 10 : null;
-
 export default function TitleDetail({ id, user }) {
   const [title, setTitle] = useState(null);
   const [comments, setComments] = useState([]);
@@ -24,7 +21,14 @@ export default function TitleDetail({ id, user }) {
   const [q, setQ] = useState(''); // chapter search
   const [newestFirst, setNewestFirst] = useState(false);
 
-  const loadComments = () => api(`/api/titles/${id}/comments`).then(setComments).catch(() => {});
+  const commentsPath = `/api/titles/${id}/comments`;
+  const loadComments = () => api(commentsPath).then(setComments).catch(() => {});
+  // A series comment also sets the user's rating: refresh the average and "your rating" too.
+  // ponytail: re-fetching the title counts one more view; a rating-only endpoint if that matters.
+  const onPosted = () => {
+    loadComments();
+    api(`/api/titles/${id}`).then(setTitle).catch(() => {});
+  };
 
   useEffect(() => {
     setTitle(null);
@@ -47,6 +51,14 @@ export default function TitleDetail({ id, user }) {
   const source = sourceLink(title.source);
   // Logged in (or still checking): the server's read marks for this account. Guest: the browser's.
   const read = new Set(user === null ? readIds() : title.read_ids);
+
+  async function rate(stars) {
+    try {
+      setTitle({ ...title, ...(await api(`/api/titles/${id}/rating`, { method: 'PUT', body: { stars } })) });
+    } catch (e) {
+      alert(e.message);
+    }
+  }
 
   async function setStatus(status) {
     try {
@@ -76,10 +88,19 @@ export default function TitleDetail({ id, user }) {
               </p>
             )}
             <p className="detail-stats">
-              <StarRating value={average(comments)} />
+              <StarRating value={title.avg_rating} />
+              <span>{title.rating_count} đánh giá</span>
               <span>{title.views.toLocaleString('vi-VN')} lượt xem</span>
               <span>{comments.length} bình luận</span>
             </p>
+            {user !== undefined && (
+              <div className="my-rating">
+                <span>Đánh giá của bạn</span>
+                {user
+                  ? <StarRating value={title.my_rating ?? 0} onChange={rate} label="Đánh giá của bạn" />
+                  : <a href="#/login">Đăng nhập để đánh giá</a>}
+              </div>
+            )}
             <div className="detail-actions">
               {first && <a className="btn btn-primary" href={`#/read/${first.id}`}>Đọc từ đầu</a>}
               {user ? (
@@ -145,7 +166,7 @@ export default function TitleDetail({ id, user }) {
           </>
         ) : <p className="muted">Chưa có chương</p>
       ) : (
-        <CommentSection titleId={id} user={user} comments={comments} onPosted={loadComments} />
+        <CommentSection path={commentsPath} user={user} comments={comments} onPosted={onPosted} rating={title.my_rating ?? 5} />
       )}
     </article>
   );
