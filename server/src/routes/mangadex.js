@@ -10,9 +10,9 @@ const LIST = { data: 'data', 'data-saver': 'dataSaver' };
 router.get('/:uuid/:quality/:file', async (req, res) => {
   const { uuid, quality, file } = req.params;
   const notFound = () => res.status(404).json({ error: 'Not found' });
-  if (!UUID.test(uuid) || !LIST[quality]) return notFound();
+  if (!UUID.test(uuid) || !Object.hasOwn(LIST, quality)) return notFound();
   if (!isKnown(uuid)) {
-    // ponytail: unindexed lookup on chapter content; fine for a few thousand chapters.
+    // Uses the content(45) prefix index: 'mangadex:' + a 36-char uuid.
     const [known] = await query('SELECT 1 FROM chapters WHERE content = ? LIMIT 1', [`mangadex:${uuid}`]);
     if (!known) return notFound();
   }

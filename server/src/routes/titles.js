@@ -46,7 +46,8 @@ router.get('/titles/featured', async (req, res) => {
 });
 
 router.get('/titles/random', async (req, res) => {
-  const [row] = await query('SELECT id FROM titles ORDER BY RAND() LIMIT 1');
+  // ?not=<id>: skip the title already open, so the button always goes somewhere.
+  const [row] = await query('SELECT id FROM titles WHERE id <> ? ORDER BY RAND() LIMIT 1', [parseId(req.query.not) ?? 0]);
   row ? res.json({ id: row.id }) : notFound(res);
 });
 

@@ -494,7 +494,7 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 
 /* ---------- Latest chapter on cards, browse filters, pages, chapter tools, history ---------- */
 .card-meta { margin: -2px 0 0; color: var(--muted); font-size: 0.78rem; }
-.section-head h1, .section-head h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.section-head h1, .section-head h2, .head-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .browse-title { margin: 0 0 12px; font-size: 1.3rem; }
 .result-count { font-size: 0.85rem; font-weight: 400; }
 .filters { margin: 0 0 16px; }

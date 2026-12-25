@@ -61,6 +61,7 @@ test('image route 404s for unknown chapter or file without calling upstream', as
     `/api/mangadex/${UUID}/data/c.png`,
     `/api/mangadex/${UUID}/data-saver/a.png`,
     `/api/mangadex/${UUID}/original/a.png`,
+    `/api/mangadex/${UUID}/constructor/a.png`, // inherited object key, not a quality
     '/api/mangadex/not-a-uuid/data/a.png',
   ]) {
     assert.equal((await fetch(base + path)).status, 404, path);

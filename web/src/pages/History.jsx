@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { timeAgo } from '../lib/time.js';
+import { chapterName } from '../lib/chapter.js';
 import { Cover } from '../components/TitleCard.jsx';
 
 // The logged-in user's last 100 chapter reads, newest first.
@@ -36,7 +37,7 @@ export default function History({ user }) {
               <div>
                 <a href={`#/title/${h.title_id}`}><b className="clamp-2">{h.name}</b></a>
                 <a href={`#/read/${h.chapter_id}`} className="history-chapter">
-                  Chương {h.number}{h.language === 'en' ? ' (EN)' : ''}{h.chapter_name ? ` · ${h.chapter_name}` : ''}
+                  Chương {h.number}{h.language === 'en' ? ' (EN)' : ''}{chapterName({ number: h.number, name: h.chapter_name }) ? ` · ${h.chapter_name}` : ''}
                 </a>
               </div>
               <time className="muted" dateTime={h.read_at}>{timeAgo(h.read_at)}</time>

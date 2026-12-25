@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { readIds } from '../lib/reads.js';
-import { filterChapters, sourceLink } from '../lib/search.js';
+import { filterChapters, orderChapters, sourceLink } from '../lib/search.js';
+import { chapterName } from '../lib/chapter.js';
 import { timeAgo } from '../lib/time.js';
 import TitleCard, { Cover, TYPE_LABEL, STATUS_LABEL } from '../components/TitleCard.jsx';
 import StarRating from '../components/StarRating.jsx';
@@ -42,7 +43,7 @@ export default function TitleDetail({ id, user }) {
   const languages = [...new Set(title.chapters.map((c) => c.language))];
   const chapters = lang ? title.chapters.filter((c) => c.language === lang) : title.chapters;
   const found = filterChapters(chapters, q);
-  const listed = newestFirst ? [...found].reverse() : found;
+  const listed = orderChapters(found, newestFirst);
   const source = sourceLink(title.source);
   // Logged in (or still checking): the server's read marks for this account. Guest: the browser's.
   const read = new Set(user === null ? readIds() : title.read_ids);
@@ -133,7 +134,7 @@ export default function TitleDetail({ id, user }) {
                 <li key={c.id}>
                   <a href={`#/read/${c.id}`} className={read.has(c.id) ? 'read' : undefined}>
                     <b>Chương {c.number}</b>
-                    <span>{c.name}</span>
+                    <span>{chapterName(c)}</span>
                     {languages.length > 1 && <span className="lang">{c.language.toUpperCase()}</span>}
                     <time className="ch-time" dateTime={c.created_at}>{timeAgo(c.created_at)}</time>
                     {read.has(c.id) && <span className="sr-only">(đã đọc)</span>}

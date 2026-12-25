@@ -49,6 +49,8 @@ CREATE TABLE chapters (
   content MEDIUMTEXT NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY (title_id, language, number), -- keeps prev/next within a language unambiguous
+  INDEX (title_id, created_at), -- newest chapter per title (updated_at, latest_chapter)
+  INDEX (content(45)), -- imported chapter lookup by 'mangadex:<uuid>'
   FOREIGN KEY (title_id) REFERENCES titles(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

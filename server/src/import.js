@@ -82,7 +82,7 @@ async function importManga(have, tagId) {
       const name = (a.title.en ?? Object.values(a.title)[0] ?? m.id).slice(0, 200);
       if (have.has(source)) continue;
       try {
-        const feed = await mdGet(`/manga/${m.id}/feed?limit=500&translatedLanguage[]=vi&translatedLanguage[]=en&order[chapter]=asc&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive`);
+        const feed = await mdGet(`/manga/${m.id}/feed?limit=500&translatedLanguage[]=vi&translatedLanguage[]=en&order[chapter]=asc&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&includeFuturePublishAt=0`);
         const chapters = pickChapters(feed.data).map((c) => ({ ...c, content: `mangadex:${c.uuid}` }));
         if (!chapters.length) { console.log(`- skip ${name}: no readable vi/en chapters`); continue; }
         const cover = m.relationships.find((r) => r.type === 'cover_art')?.attributes?.fileName;

@@ -36,7 +36,8 @@ export default function Header({ user, setUser, search, setSearch }) {
 
   async function randomTitle() {
     try {
-      const { id } = await api('/api/titles/random');
+      const open = location.hash.match(/^#\/title\/(\d+)/)?.[1]; // never "random" back to the title already open
+      const { id } = await api(`/api/titles/random${open ? `?not=${open}` : ''}`);
       location.hash = `#/title/${id}`;
     } catch {
       // no titles yet: nothing to open

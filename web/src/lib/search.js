@@ -39,3 +39,10 @@ export function sourceLink(source) {
   if (kind === 'gutenberg' && id) return { label: 'Project Gutenberg', url: `https://www.gutenberg.org/ebooks/${id}` };
   return null;
 }
+
+// Newest first keeps each language together (in its original order), numbers descending inside each.
+export function orderChapters(chapters, newestFirst) {
+  if (!newestFirst) return chapters;
+  const langs = [...new Set(chapters.map((c) => c.language))];
+  return [...chapters].sort((a, b) => langs.indexOf(a.language) - langs.indexOf(b.language) || b.number - a.number);
+}

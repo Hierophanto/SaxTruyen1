@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { TYPE_LABEL } from '../components/TitleCard.jsx';
+import { chapterName, chapterTitle } from '../lib/chapter.js';
 
 // Title CRUD (with tags) + chapter editor (with language).
 export default function AdminTitles() {
@@ -141,7 +142,7 @@ function ChapterEditor({ title, onClose }) {
   }
 
   async function remove(c) {
-    if (!confirm(`Xoá "Chương ${c.number}: ${c.name}"?`)) return;
+    if (!confirm(`Xoá "${chapterTitle(c)}"?`)) return;
     await api(`/api/chapters/${c.id}`, { method: 'DELETE' }).catch((e) => alert(e.message));
     load();
   }
@@ -187,7 +188,7 @@ function ChapterEditor({ title, onClose }) {
       <ul className="chapter-list">
         {chapters.map((c) => (
           <li key={c.id} className="chapter-row">
-            <a href={`#/read/${c.id}`}><b>Chương {c.number}</b><span>{c.name}</span><span className="lang">{c.language.toUpperCase()}</span></a>
+            <a href={`#/read/${c.id}`}><b>Chương {c.number}</b><span>{chapterName(c)}</span><span className="lang">{c.language.toUpperCase()}</span></a>
             <span className="actions">
               <button className="btn btn-sm" onClick={() => edit(c)}>Sửa</button>
               <button className="btn btn-danger btn-sm" onClick={() => remove(c)}>Xoá</button>

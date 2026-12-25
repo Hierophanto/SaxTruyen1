@@ -89,7 +89,7 @@ export default function TitleScreen({ route, navigation }) {
         {chapters.length === 0 && <Text style={s.muted}>Chưa có chương</Text>}
         {chapters.map((ch) => (
           <Pressable key={ch.id} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => read(ch.id)}>
-            <Text style={s.text} numberOfLines={1}>Chương {ch.number}: {ch.name}</Text>
+            <Text style={s.text} numberOfLines={1}>Chương {ch.number}{ch.name === `Chương ${ch.number}` ? '' : `: ${ch.name}`}</Text>
           </Pressable>
         ))}
 

@@ -12,3 +12,7 @@ export const chapterPages = (content) =>
 
 // Book chapter content = paragraphs separated by blank lines.
 export const paragraphs = (content) => content.split(/\r?\n\s*\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+// A name that only repeats the number ("Chương 5", the default) adds nothing beside "Chương 5".
+export const chapterName = (c) => (c.name === `Chương ${c.number}` ? '' : c.name);
+export const chapterTitle = (c) => `Chương ${c.number}${chapterName(c) ? `: ${chapterName(c)}` : ''}`;

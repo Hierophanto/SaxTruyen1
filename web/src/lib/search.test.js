@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterTitles } from './search.js';
+import { filterTitles, orderChapters } from './search.js';
 
 const titles = [
   { id: 1, type: 'comic', name: 'Mèo Con Phiêu Lưu Ký', tags: ['Hài hước'] },
@@ -90,4 +90,10 @@ test('sourceLink: MangaDex and Gutenberg credits', async () => {
   assert.deepEqual(sourceLink('gutenberg:1342'), { label: 'Project Gutenberg', url: 'https://www.gutenberg.org/ebooks/1342' });
   assert.equal(sourceLink(null), null);
   assert.equal(sourceLink('other:1'), null);
+});
+
+test('orderChapters: newest first within each language, language order kept', () => {
+  const list = [['vi', 1], ['vi', 2], ['en', 1], ['en', 2], ['en', 3]].map(([language, number]) => ({ language, number }));
+  assert.deepEqual(orderChapters(list, false), list);
+  assert.deepEqual(orderChapters(list, true).map((c) => c.language + c.number), ['vi2', 'vi1', 'en3', 'en2', 'en1']);
 });

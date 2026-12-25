@@ -34,7 +34,8 @@ export default function App() {
   if (route.page === 'admin') return <AdminLayout user={user} setUser={setUser} section={route.section} />;
 
   const pages = {
-    home: <Home search={search} type={route.type} tag={route.tag} />,
+    // key: a fresh browse state when the type or tag in the link changes
+    home: <Home key={`${route.type}|${route.tag}`} search={search} type={route.type} tag={route.tag} />,
     // key: a fresh page (tab, language filter) when going straight from one series to another
     title: <TitleDetail key={route.id} id={route.id} user={user} />,
     read: <Reader id={route.id} user={user} />,

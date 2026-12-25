@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { chapterPages, paragraphs } from '../lib/chapter.js';
+import { chapterPages, paragraphs, chapterTitle } from '../lib/chapter.js';
 import { markRead } from '../lib/reads.js';
 import NotFound from './NotFound.jsx';
 
@@ -50,6 +50,8 @@ function FullscreenButton() {
     document.addEventListener('fullscreenchange', sync);
     return () => document.removeEventListener('fullscreenchange', sync);
   }, []);
+  // iPhone Safari has no fullscreen API for pages: no button there.
+  if (!document.fullscreenEnabled) return null;
   return <button className="btn btn-ghost btn-sm" onClick={toggleFullscreen}>{on ? 'Thoát toàn màn hình' : 'Toàn màn hình'}</button>;
 }
 
@@ -144,6 +146,7 @@ function ComicSettings({ prefs, setPrefs }) {
 export default function Reader({ id, user }) {
   const [chapter, setChapter] = useState(null);
   const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0); // bumped by "Thử lại"
   const [prefs, setPrefsState] = useState(loadPrefs);
 
   function setPrefs(next) {
@@ -157,7 +160,7 @@ export default function Reader({ id, user }) {
     api(`/api/chapters/${id}`)
       .then(setChapter)
       .catch(setError);
-  }, [id]);
+  }, [id, attempt]);
 
   // Mark as read once we know who is reading: the account (database) or the browser (guest).
   useEffect(() => {
@@ -171,7 +174,7 @@ export default function Reader({ id, user }) {
     if (!chapter) return;
     function onKey(e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest?.('input, textarea, select')) return;
-      if (e.key === 'f') return toggleFullscreen();
+      if (e.key.toLowerCase() === 'f') return toggleFullscreen(); // Caps Lock gives 'F'
       const target = e.key === 'ArrowLeft' ? chapter.prev_id : e.key === 'ArrowRight' ? chapter.next_id : null;
       if (target) location.hash = `#/read/${target}`;
     }
@@ -180,7 +183,13 @@ export default function Reader({ id, user }) {
   }, [chapter]);
 
   if (error?.status === 404) return <NotFound />;
-  if (error) return <p className="error">{error.message}</p>;
+  if (error) {
+    return (
+      <p className="error">
+        {error.message} <button className="btn btn-ghost btn-sm" onClick={() => setAttempt(attempt + 1)}>Thử lại</button>
+      </p>
+    );
+  }
   if (!chapter) return <p className="muted">Đang tải...</p>;
   const pages = chapter.type === 'comic' ? chapterPages(chapter.content) : [];
 
@@ -202,7 +211,7 @@ export default function Reader({ id, user }) {
       ) : (
         <div className={`prose${prefs.paper ? ' paper' : ''}`} style={{ fontSize: prefs.size }}>
           <BookSettings prefs={prefs} setPrefs={setPrefs} />
-          <h1>Chương {chapter.number}: {chapter.name}</h1>
+          <h1>{chapterTitle(chapter)}</h1>
           {paragraphs(chapter.content).map((p, i) => <p key={i}>{p}</p>)}
         </div>
       )}

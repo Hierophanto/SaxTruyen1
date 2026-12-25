@@ -228,6 +228,13 @@ test('random returns an existing title id', async () => {
   assert.ok(ids.includes(r.body.id));
 });
 
+test('random skips the title given in ?not=', async () => {
+  for (let i = 0; i < 40; i++) {
+    const r = await api(base, 'GET', '/api/titles/random?not=1');
+    assert.notEqual(r.body.id, 1);
+  }
+});
+
 test('detail lists chapter times and similar titles', async () => {
   const t = (await api(base, 'GET', '/api/titles/1')).body;
   assert.ok(t.chapters.every((c) => c.created_at));

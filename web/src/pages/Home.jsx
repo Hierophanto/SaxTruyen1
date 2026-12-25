@@ -11,21 +11,28 @@ const TAG_STATE_LABEL = { in: 'Có', out: 'Không có', '': 'Bất kỳ' };
 export default function Home({ search, type, tag }) {
   const [titles, setTitles] = useState(null);
   const [error, setError] = useState('');
-  const [sort, setSort] = useState('new');
-  const [page, setPage] = useState(1);
+  // Browse state lives in this history entry too, so Back from a title restores it.
+  // A new visit (link, #/?tag=) is a new entry with no state: a fresh page.
+  const saved = history.state?.browse;
+  const [sort, setSort] = useState(saved?.sort ?? 'new');
+  const [page, setPage] = useState(saved?.page ?? 1);
   // Tag filter: each tag is any -> include -> exclude -> any. A #/?tag= link starts it with that tag included.
-  const [include, setInclude] = useState(tag ? [tag] : []);
-  const [exclude, setExclude] = useState([]);
+  const [include, setInclude] = useState(saved?.include ?? (tag ? [tag] : []));
+  const [exclude, setExclude] = useState(saved?.exclude ?? []);
+  const [searched, setSearched] = useState(search);
+  if (search !== searched) {
+    // A new search starts at page 1 (set during render: an effect would also reset a restored page on mount).
+    setSearched(search);
+    setPage(1);
+  }
 
   // ponytail: one fetch, filter on the client; paginate server-side if titles grow into the thousands.
   useEffect(() => {
     api('/api/titles').then(setTitles).catch((e) => setError(e.message));
   }, []);
   useEffect(() => {
-    setInclude(tag ? [tag] : []);
-    setExclude([]);
-  }, [tag]);
-  useEffect(() => setPage(1), [search, type, sort, include, exclude]);
+    history.replaceState({ ...history.state, browse: { sort, page, include, exclude } }, '');
+  }, [sort, page, include, exclude]);
 
   if (error) return <p className="error">{error}</p>;
   if (!titles) return <p className="muted">Đang tải...</p>;
@@ -37,6 +44,7 @@ export default function Home({ search, type, tag }) {
   const shown = paginate(results, page);
 
   function cycle(g) {
+    setPage(1);
     if (include.includes(g)) {
       setInclude(include.filter((x) => x !== g));
       setExclude([...exclude, g]);
@@ -47,6 +55,7 @@ export default function Home({ search, type, tag }) {
     }
   }
   function clearTags() {
+    setPage(1);
     setInclude([]);
     setExclude([]);
     if (tag) location.hash = '#/';
@@ -66,11 +75,13 @@ export default function Home({ search, type, tag }) {
     <section id="browse">
       <div className="section-head">
         {/* A filtered page's main heading is an h1; on the plain home page it's one section among others. */}
-        <Heading className={filtering ? 'browse-title' : 'section-title'}>
-          {heading} <span className="muted result-count">{results.length} truyện</span>
+        <div className="head-group">
+          <Heading className={filtering ? 'browse-title' : 'section-title'}>
+            {heading} <span className="muted result-count">{results.length} truyện</span>
+          </Heading>
           {tagCount > 0 && <button className="link-btn" onClick={clearTags}>Bỏ lọc</button>}
-        </Heading>
-        <select className="sort" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sắp xếp">
+        </div>
+        <select className="sort" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1); }} aria-label="Sắp xếp">
           <option value="new">Mới thêm</option>
           <option value="updated">Mới cập nhật</option>
           <option value="views">Xem nhiều</option>

@@ -52,6 +52,8 @@ Sample logins: `admin / admin123` (admin), `user / user123` (user).
 
 `npm run seed` resets **all** data: titles, comments, library and read marks, and the admin password, which goes back to `admin123`.
 
+**Database from an older version?** `schema.sql` has changed: titles have a `source` column, and chapters have new indexes. Run `npm run seed` again (it rebuilds the tables) before `npm run import`.
+
 ### Real content (`npm run import`)
 
 - **Manga:** the 15 most-followed safe titles on [MangaDex](https://mangadex.org) that still have readable Vietnamese or English chapters. Their chapter lists are stored, but the pages are not. They are read live through the server (`/api/mangadex/...`, full quality or data-saver), so reading them needs internet. The title page credits MangaDex, and chapter names credit the translation group.
