@@ -13,7 +13,7 @@ export default function StarRating({ value, onChange, label = 'Đánh giá' }) {
     );
   }
   const parts = starParts(value);
-  if (!parts) return <span className="stars muted">Chưa có đánh giá</span>;
+  if (!parts) return <span className="stars" aria-label="Chưa có đánh giá">★★★★★</span>;
   return (
     <span className="stars" aria-label={`${value} trên 5 sao`}>
       <span className="on">{'★'.repeat(parts.full)}</span>

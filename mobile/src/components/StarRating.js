@@ -17,7 +17,7 @@ export default function StarRating({ value, onChange, size = 13 }) {
     );
   }
   const parts = starParts(value);
-  if (!parts) return <Text style={{ color: colors.muted, fontSize: size }}>Chưa có đánh giá</Text>;
+  if (!parts) return <Text style={{ color: '#555', fontSize: size }} accessibilityLabel="Chưa có đánh giá">★★★★★</Text>;
   const stars = (n, color) => <Text style={{ fontSize: size, color }}>{'★'.repeat(n)}</Text>;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${value} trên 5 sao`}>

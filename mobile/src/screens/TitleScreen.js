@@ -80,12 +80,9 @@ export default function TitleScreen({ route, navigation }) {
 
       <View style={s.content}>
         <View style={{ gap: 6 }}>
-          <Text style={s.muted}>Đánh giá của bạn</Text>
-          {user ? <StarRating value={title.my_rating ?? 0} onChange={rate} /> : (
-            <Pressable style={[s.btn, s.btnGhost]} onPress={() => navigation.navigate('Login')}>
-              <Text style={s.btnText}>Đăng nhập để đánh giá</Text>
-            </Pressable>
-          )}
+          <Text style={s.btnText}>Đánh giá của bạn</Text>
+          <StarRating value={title.my_rating ?? 0} onChange={user ? rate : () => navigation.navigate('Login')} />
+          {!user && <Text style={s.muted}>Đăng nhập để đánh giá</Text>}
         </View>
 
         {chapters.length > 0 && (

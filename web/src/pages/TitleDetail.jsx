@@ -97,9 +97,9 @@ export default function TitleDetail({ id, user }) {
             {user !== undefined && (
               <div className="my-rating">
                 <span>Đánh giá của bạn</span>
-                {user
-                  ? <StarRating value={title.my_rating ?? 0} onChange={rate} label="Đánh giá của bạn" />
-                  : <a href="#/login">Đăng nhập để đánh giá</a>}
+                <StarRating value={title.my_rating ?? 0} label="Đánh giá của bạn"
+                  onChange={user ? rate : () => { location.hash = '#/login'; }} />
+                {!user && <a href="#/login">Đăng nhập để đánh giá</a>}
               </div>
             )}
             <div className="detail-actions">
