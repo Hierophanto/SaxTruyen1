@@ -39,7 +39,7 @@ export async function loadUser(req, res, next) {
   req.user = null;
   if (req.token) {
     const [row] = await query(
-      'SELECT u.id, u.username, u.email, u.role FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?',
+      'SELECT u.id, u.username, u.email, u.role, u.avatar_url FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?',
       [req.token],
     );
     req.user = row ?? null;

@@ -17,11 +17,18 @@ Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
   - a chapter dropdown
   - Vietnamese and English chapters, with a language switch
   - for comics, a data-saver mode (`high.png | saver.jpg` per page line)
+  - for comics, "Cuộn dọc" (long strip) or "Từng trang" (one page at a time: click the left or right half of the page, or ←/→; past the last page opens the next chapter)
+  - for comics, fit to width, fit to height, or a zoom %
   - for books, a font size setting and a paper-coloured background
 - **Series pages:**
   - genre tags; click one to filter Home
   - a chapter list with a language filter
   - chapters you've read are dimmed (saved to your account, or the browser for guests)
+- **Light and dark theme:** the sun/moon button in the top bar. The choice is saved in the browser; until then the site follows the system setting.
+- **Profile** (`#/profile`, from the account menu):
+  - a profile picture (JPEG, PNG, WebP or GIF), shown in the top bar
+  - reading stats: chapters and titles read, library counts, ratings, comments
+  - change password, which logs out the account's other devices
 - **Library** (`#/library`): Đang đọc / Dự định đọc / Đã đọc xong / Bỏ dở, with the last chapter read and "+N chương mới", a link to the next chapter.
 - **Ratings:** each account rates a series from 0.5 to 5 stars in half steps (click the left half of a star for a half) once and can change it. The site shows the average of all accounts in half stars.
 - **Comments** on a series and on each chapter (posting needs login). Search, sorting, a "Chia sẻ" button (share sheet on phones, copies the link elsewhere), and a back-to-top button.

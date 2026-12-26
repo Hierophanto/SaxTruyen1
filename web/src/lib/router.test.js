@@ -7,7 +7,7 @@ test('routes', () => {
   assert.deepEqual(matchRoute('#/'), { page: 'home' });
   assert.deepEqual(matchRoute('#/title/12'), { page: 'title', id: 12 });
   assert.deepEqual(matchRoute('#/read/7'), { page: 'read', id: 7 });
-  for (const p of ['about', 'login', 'register', 'library', 'history']) assert.deepEqual(matchRoute(`#/${p}`), { page: p });
+  for (const p of ['about', 'login', 'register', 'library', 'history', 'profile']) assert.deepEqual(matchRoute(`#/${p}`), { page: p });
 });
 
 test('home with type filter', () => {

@@ -9,6 +9,7 @@ import About from './pages/About.jsx';
 import AdminLayout from './components/AdminLayout.jsx';
 import Library from './pages/Library.jsx';
 import History from './pages/History.jsx';
+import Profile from './pages/Profile.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -40,10 +41,12 @@ export default function App() {
     home: <Home key={`${route.type}|${route.tag}`} search={search} type={route.type} tag={route.tag} />,
     // key: a fresh page (tab, language filter) when going straight from one series to another
     title: <TitleDetail key={route.id} id={route.id} user={user} />,
-    read: <Reader id={route.id} user={user} />,
+    // key: each chapter starts fresh (page 1 in one-page mode)
+    read: <Reader key={route.id} id={route.id} user={user} />,
     about: <About />,
     library: <Library user={user} />,
     history: <History user={user} />,
+    profile: <Profile user={user} setUser={setUser} />,
     login: <Login setUser={setUser} />,
     register: <Register setUser={setUser} />,
   };

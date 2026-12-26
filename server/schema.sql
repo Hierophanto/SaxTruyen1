@@ -18,6 +18,7 @@ CREATE TABLE users (
   email VARCHAR(100) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
   role ENUM('admin','user') NOT NULL DEFAULT 'user',
+  avatar_url VARCHAR(255) NOT NULL DEFAULT '', -- '' = show the first letter
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

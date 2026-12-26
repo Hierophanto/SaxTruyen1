@@ -46,6 +46,28 @@ router.put('/library/:titleId', requireUser, async (req, res) => {
   res.json({ status });
 });
 
+// Profile numbers: what the user read, saved, rated and wrote.
+router.get('/stats', requireUser, async (req, res) => {
+  const [row] = await query(
+    `SELECT
+       (SELECT COUNT(*) FROM chapter_reads WHERE user_id = u.id) AS chapters_read,
+       (SELECT COUNT(*) FROM chapter_reads r JOIN chapters c ON c.id = r.chapter_id JOIN titles t ON t.id = c.title_id
+        WHERE r.user_id = u.id AND t.type = 'comic') AS comic_chapters,
+       (SELECT COUNT(DISTINCT c.title_id) FROM chapter_reads r JOIN chapters c ON c.id = r.chapter_id WHERE r.user_id = u.id) AS titles_read,
+       (SELECT COUNT(*) FROM library WHERE user_id = u.id AND status = 'reading') AS reading,
+       (SELECT COUNT(*) FROM library WHERE user_id = u.id AND status = 'plan') AS plan,
+       (SELECT COUNT(*) FROM library WHERE user_id = u.id AND status = 'completed') AS completed,
+       (SELECT COUNT(*) FROM library WHERE user_id = u.id AND status = 'dropped') AS dropped,
+       (SELECT COUNT(*) FROM ratings WHERE user_id = u.id) AS ratings,
+       (SELECT ROUND(AVG(stars), 1) FROM ratings WHERE user_id = u.id) AS avg_stars,
+       (SELECT COUNT(*) FROM comments WHERE user_id = u.id) AS comments,
+       u.created_at AS joined
+     FROM users u WHERE u.id = ?`,
+    [req.user.id],
+  );
+  res.json({ ...row, book_chapters: row.chapters_read - row.comic_chapters });
+});
+
 // The user's last 100 chapter reads, newest first.
 router.get('/history', requireUser, async (req, res) => {
   res.json(await query(

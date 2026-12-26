@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { chapterPages, paragraphs, chapterTitle } from '../lib/chapter.js';
 import { markRead } from '../lib/reads.js';
+import { readerPrefs, turnPage } from '../lib/prefs.js';
 import NotFound from './NotFound.jsx';
 import CommentSection from '../components/CommentSection.jsx';
 
@@ -37,8 +38,7 @@ function ChapterNav({ chapter }) {
 const SIZES = [15, 17, 19, 21, 23];
 const ZOOMS = [60, 80, 100, 120, 150]; // % of the 800px page width
 function loadPrefs() {
-  const defaults = { size: 19, paper: false, saver: false, zoom: 100, fit: false, grey: false, dim: 0 };
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem('readerPrefs')) }; } catch { return defaults; }
+  try { return readerPrefs(JSON.parse(localStorage.getItem('readerPrefs'))); } catch { return readerPrefs(null); }
 }
 
 const toggleFullscreen = () =>
@@ -57,7 +57,8 @@ function FullscreenButton() {
 }
 
 // Thin reading-progress bar; for comics also a "Trang x / n" pill that jumps to a page.
-function Progress({ pages }) {
+// One-page mode (single): the page shown is state, not the scroll position.
+function Progress({ pages, single, current, setCurrent }) {
   const [pct, setPct] = useState(0);
   const [page, setPage] = useState(1);
   useEffect(() => {
@@ -82,14 +83,15 @@ function Progress({ pages }) {
       cancelAnimationFrame(frame);
     };
   }, [pages]);
-  const jump = (n) => document.querySelectorAll('.strip img')[n - 1]?.scrollIntoView();
+  const jump = (n) => (single ? setCurrent(n - 1) : document.querySelectorAll('.strip img')[n - 1]?.scrollIntoView());
+  const shownPage = single ? current + 1 : page;
   return (
     <>
-      <div className="reader-progress" aria-hidden="true"><div style={{ width: `${pct * 100}%` }} /></div>
+      <div className="reader-progress" aria-hidden="true"><div style={{ width: `${(single ? shownPage / pages : pct) * 100}%` }} /></div>
       {pages > 0 && (
         <label className="page-pill">
           Trang{' '}
-          <select aria-label="Trang" value={page} onChange={(e) => jump(Number(e.target.value))}>
+          <select aria-label="Trang" value={shownPage} onChange={(e) => jump(Number(e.target.value))}>
             {Array.from({ length: pages }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
           </select>{' '}
           / {pages}
@@ -107,7 +109,7 @@ function BookSettings({ prefs, setPrefs }) {
       <button className="btn btn-ghost btn-sm" disabled={i === SIZES.length - 1} onClick={() => setPrefs({ ...prefs, size: SIZES[i + 1] })} aria-label="Chữ lớn hơn">A+</button>
       {/* The label names the action, so no aria-pressed (it would contradict the label). */}
       <button className="btn btn-ghost btn-sm" onClick={() => setPrefs({ ...prefs, paper: !prefs.paper })}>
-        {prefs.paper ? 'Nền tối' : 'Nền giấy'}
+        {prefs.paper ? 'Bỏ nền giấy' : 'Nền giấy'}
       </button>
       <FullscreenButton />
     </div>
@@ -119,6 +121,10 @@ function ComicSettings({ prefs, setPrefs }) {
   const set = (patch) => setPrefs({ ...prefs, ...patch });
   return (
     <div className="reader-bar">
+      <select className="sort" aria-label="Chế độ đọc" value={prefs.mode} onChange={(e) => set({ mode: e.target.value })}>
+        <option value="strip">Cuộn dọc</option>
+        <option value="page">Từng trang</option>
+      </select>
       <details className="reader-panel">
         <summary>Cài đặt đọc</summary>
         {/* The labels name the action, so no aria-pressed (it would contradict the label). */}
@@ -131,7 +137,11 @@ function ComicSettings({ prefs, setPrefs }) {
             <span>{prefs.fit ? 'Vừa khung' : `${ZOOMS[z]}%`}</span>
             <button className="btn btn-ghost btn-sm" aria-label="Phóng to" disabled={prefs.fit || z === ZOOMS.length - 1} onClick={() => set({ zoom: ZOOMS[z + 1] })}>+</button>
           </span>
-          <button className="btn btn-ghost btn-sm" onClick={() => set({ fit: !prefs.fit })}>{prefs.fit ? 'Kích thước gốc' : 'Vừa chiều rộng'}</button>
+          <select className="sort" aria-label="Khung trang" value={prefs.fit} onChange={(e) => set({ fit: e.target.value })}>
+            <option value="">Theo % thu phóng</option>
+            <option value="width">Vừa chiều rộng</option>
+            <option value="height">Vừa chiều cao</option>
+          </select>
           <button className="btn btn-ghost btn-sm" onClick={() => set({ grey: !prefs.grey })}>{prefs.grey ? 'Màu' : 'Đen trắng'}</button>
           <label className="dim">
             Làm tối
@@ -152,6 +162,22 @@ export default function Reader({ id, user }) {
   const commentsPath = `/api/chapters/${id}/comments`;
   const loadComments = () => api(commentsPath).then(setComments).catch(() => {});
   const [prefs, setPrefsState] = useState(loadPrefs);
+  const [page, setPage] = useState(0); // one-page mode: index of the page shown
+  const pages = chapter?.type === 'comic' ? chapterPages(chapter.content) : [];
+  const single = prefs.mode === 'page' && pages.length > 0;
+
+  // One-page mode: a step past the first / last page opens the previous / next chapter.
+  function turn(step) {
+    const to = turnPage(page, pages.length, step);
+    if (typeof to === 'number') {
+      setPage(to);
+      const strip = document.querySelector('.strip');
+      if (strip?.getBoundingClientRect().top < 0) strip.scrollIntoView(); // scrolled down a tall page: back to its top
+    } else {
+      const target = to === 'next' ? chapter.next_id : chapter.prev_id;
+      if (target) go(target);
+    }
+  }
 
   function setPrefs(next) {
     setPrefsState(next);
@@ -177,18 +203,19 @@ export default function Reader({ id, user }) {
     else markRead(chapter.id);
   }, [chapter, user]);
 
-  // ← / → for previous / next chapter (not while typing, not with modifier keys).
+  // ← / → for previous / next chapter, or page in one-page mode (not while typing, not with modifier keys).
   useEffect(() => {
     if (!chapter) return;
     function onKey(e) {
       if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest?.('input, textarea, select')) return;
       if (e.key.toLowerCase() === 'f') return toggleFullscreen(); // Caps Lock gives 'F'
+      if (single && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return turn(e.key === 'ArrowLeft' ? -1 : 1);
       const target = e.key === 'ArrowLeft' ? chapter.prev_id : e.key === 'ArrowRight' ? chapter.next_id : null;
       if (target) location.hash = `#/read/${target}`;
     }
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [chapter]);
+  }, [chapter, single, page]);
 
   if (error?.status === 404) return <NotFound />;
   if (error) {
@@ -199,7 +226,7 @@ export default function Reader({ id, user }) {
     );
   }
   if (!chapter) return <p className="muted">Đang tải...</p>;
-  const pages = chapter.type === 'comic' ? chapterPages(chapter.content) : [];
+  const src = (p) => (prefs.saver ? p.saver : p.hq);
 
   return (
     <article className="reader">
@@ -208,12 +235,17 @@ export default function Reader({ id, user }) {
         <>
           <ComicSettings prefs={prefs} setPrefs={setPrefs} />
           <div
-            className={`strip${prefs.fit ? ' fit' : ''}`}
+            className={`strip${prefs.fit ? ` fit-${prefs.fit}` : ''}${single ? ' single' : ''}`}
             style={{ '--page-w': `${8 * prefs.zoom}px`, '--page-filter': `grayscale(${prefs.grey ? 1 : 0}) brightness(${1 - prefs.dim / 100})` }}
           >
-            {pages.map((p, i) => (
-              <img key={i} src={prefs.saver ? p.saver : p.hq} alt={`Trang ${i + 1}`} loading="lazy" />
-            ))}
+            {single ? (
+              <>
+                {/* Left half of the page goes back, right half forward. */}
+                <img key={page} src={src(pages[page])} alt={`Trang ${page + 1}`}
+                  onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); turn(e.clientX < r.left + r.width / 2 ? -1 : 1); }} />
+                {pages[page + 1] && <img hidden src={src(pages[page + 1])} alt="" />}{/* loads the next page early */}
+              </>
+            ) : pages.map((p, i) => <img key={i} src={src(p)} alt={`Trang ${i + 1}`} loading="lazy" />)}
           </div>
         </>
       ) : (
@@ -230,7 +262,7 @@ export default function Reader({ id, user }) {
         <h2 className="section-title">Bình luận chương ({comments.length})</h2>
         <CommentSection path={commentsPath} user={user} comments={comments} onPosted={loadComments} />
       </section>
-      <Progress pages={pages.length} />
+      <Progress pages={pages.length} single={single} current={page} setCurrent={setPage} />
     </article>
   );
 }
