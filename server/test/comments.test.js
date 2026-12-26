@@ -16,7 +16,7 @@ test('posting needs login', async () => {
 test('validation', async () => {
   const token = await login(base, 'user', 'user123');
   const bads = [
-    { rating: 0 }, { rating: 6 }, { rating: 4.5 }, { rating: '5' },
+    { rating: 0 }, { rating: 6 }, { rating: 4.6 }, { rating: '5' },
     { email: 'nope' }, { content: '  ' }, { content: 'x'.repeat(2001) }, { name: '' }, { name: 42 },
   ];
   for (const bad of bads) {
@@ -47,12 +47,12 @@ test('comment stars update the one rating', async () => {
   let t = (await api(base, 'GET', '/api/titles/2')).body;
   assert.equal(t.rating_count, 1);
   assert.equal(t.avg_rating, 5);
-  await api(base, 'POST', '/api/titles/2/comments', { token, body: { ...good, rating: 2 } });
+  await api(base, 'POST', '/api/titles/2/comments', { token, body: { ...good, rating: 2.5 } });
   t = (await api(base, 'GET', '/api/titles/2')).body;
   assert.equal(t.rating_count, 1);
   const mine = (await api(base, 'GET', '/api/titles/2/comments')).body.filter((c) => c.name === 'Lan');
   assert.ok(mine.length >= 2);
-  assert.ok(mine.every((c) => c.rating === 2));
+  assert.ok(mine.every((c) => c.rating === 2.5));
 });
 
 test('chapter comments are separate', async () => {

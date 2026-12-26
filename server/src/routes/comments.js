@@ -27,7 +27,7 @@ router.get('/titles/:id/comments', async (req, res) => {
 // Unknown title -> foreign key error -> 404 (handled in app.js).
 router.post('/titles/:id/comments', requireUser, async (req, res) => {
   const b = req.body ?? {};
-  const error = commentError(b) || (!isStars(b.rating) && 'rating must be 1-5');
+  const error = commentError(b) || (!isStars(b.rating) && 'rating must be 0.5-5 in steps of 0.5');
   if (error) return res.status(400).json({ error });
   const titleId = parseId(req.params.id);
   // The comment's stars are the user's one rating of the series: both saved, or neither.

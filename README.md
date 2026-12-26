@@ -23,7 +23,7 @@ Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
   - a chapter list with a language filter
   - chapters you've read are dimmed (saved to your account, or the browser for guests)
 - **Library** (`#/library`): Đang đọc / Dự định đọc / Đã đọc xong / Bỏ dở, with the last chapter read.
-- **Ratings:** each account rates a series 1–5 stars once and can change it. The site shows the average of all accounts in half stars.
+- **Ratings:** each account rates a series from 0.5 to 5 stars in half steps (click the left half of a star for a half) once and can change it. The site shows the average of all accounts in half stars.
 - **Comments** on a series and on each chapter (posting needs login). Search, sorting, and a popup ad.
 - **Admin area** (`#/admin`), with its own layout:
   - overview stats

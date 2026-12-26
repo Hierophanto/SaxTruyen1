@@ -53,13 +53,13 @@ export const saveRating = (db, userId, titleId, stars) =>
 const myRating = async (userId, titleId) =>
   (await query('SELECT stars FROM ratings WHERE user_id = ? AND title_id = ?', [userId, titleId]))[0]?.stars ?? null;
 
-export const isStars = (n) => Number.isInteger(n) && n >= 1 && n <= 5;
+export const isStars = (n) => typeof n === 'number' && Number.isInteger(n * 2) && n >= 0.5 && n <= 5; // 0.5, 1, ... 5
 
 router.put('/titles/:id/rating', requireUser, async (req, res) => {
   const id = parseId(req.params.id);
   if (!id) return notFound(res);
   const { stars } = req.body ?? {};
-  if (!isStars(stars)) return res.status(400).json({ error: 'stars must be 1-5' });
+  if (!isStars(stars)) return res.status(400).json({ error: 'stars must be 0.5-5 in steps of 0.5' });
   await saveRating(pool, req.user.id, id, stars); // unknown title -> foreign key error -> 404 (app.js)
   const [sum] = await query('SELECT CAST(ROUND(AVG(stars), 1) AS DOUBLE) AS avg_rating, COUNT(*) AS rating_count FROM ratings WHERE title_id = ?', [id]);
   res.json({ ...sum, my_rating: stars });

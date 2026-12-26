@@ -248,13 +248,11 @@ th { color: var(--muted); font-weight: 600; white-space: nowrap; }
 .badge-book { background: #0ea5a4; }
 .stars { color: #555; font-size: 0.85rem; letter-spacing: 1px; }
 .stars .on { color: #f5b301; }
-.stars .half { background: linear-gradient(90deg, #f5b301 50%, #555 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stars .half, .stars-input button.half { background: linear-gradient(90deg, #f5b301 50%, #555 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .my-rating { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; color: var(--muted); font-size: 0.95rem; }
 .my-rating > span { color: var(--text); font-weight: 600; }
 .my-rating .stars-input button { font-size: 1.8rem; }
-/* Hover lights the stars up to the pointer. */
-.stars-input:hover button { color: #f5b301; }
-.stars-input button:hover ~ button { color: #555; }
+
 .stars b { color: var(--muted); font-weight: 600; letter-spacing: 0; }
 .stars-input { display: flex; gap: 2px; }
 .stars-input button { padding: 0 2px; border: 0; background: none; color: #555; font-size: 1.6rem; line-height: 1; cursor: pointer; }

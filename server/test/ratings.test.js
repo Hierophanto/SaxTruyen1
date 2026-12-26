@@ -13,7 +13,7 @@ test('rating needs login', async () => {
 
 test('rating validation', async () => {
   const token = await login(base, 'user', 'user123');
-  for (const stars of [0, 6, 4.5, '5', undefined]) {
+  for (const stars of [0, 0.25, 4.6, 5.5, 6, '5', undefined]) {
     assert.equal((await api(base, 'PUT', '/api/titles/1/rating', { token, body: { stars } })).status, 400, String(stars));
   }
   assert.equal((await api(base, 'PUT', '/api/titles/999999/rating', { token, body: { stars: 5 } })).status, 404);
@@ -33,4 +33,13 @@ test('one rating per user; average of all users', async () => {
   assert.equal(again.avg_rating, 4);
   assert.equal((await api(base, 'GET', '/api/titles/1', { token })).body.my_rating, 3);
   assert.equal((await api(base, 'GET', '/api/titles/1')).body.my_rating, null);
+});
+
+test('half stars: 0.5 to 5 in steps of 0.5', async () => {
+  const token = await login(base, 'user', 'user123');
+  const r = await api(base, 'PUT', '/api/titles/1/rating', { token, body: { stars: 3.5 } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { avg_rating: 4.3, rating_count: 2, my_rating: 3.5 }); // (5 + 3.5) / 2 = 4.25
+  assert.equal((await api(base, 'GET', '/api/titles/1', { token })).body.my_rating, 3.5);
+  assert.equal((await api(base, 'PUT', '/api/titles/1/rating', { token, body: { stars: 0.5 } })).status, 200);
 });

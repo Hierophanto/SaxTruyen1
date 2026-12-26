@@ -7,6 +7,7 @@ export const dbConfig = {
   charset: 'utf8mb4',
   // MySQL 8 default auth (caching_sha2_password) needs this without SSL.
   allowPublicKeyRetrieval: true,
+  decimalNumbers: true, // ratings.stars is DECIMAL: return it as a number, not a string
 };
 
 export const pool = mysql.createPool({ ...dbConfig, database: process.env.DB_NAME });

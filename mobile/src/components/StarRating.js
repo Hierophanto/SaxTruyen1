@@ -2,15 +2,32 @@ import { Pressable, Text, View } from 'react-native';
 import { colors } from '../theme';
 import { starParts } from '../lib/rating';
 
-// Display: <StarRating value={4.3} /> (rounded to half stars)   Input: <StarRating value={n} onChange={setN} />
+// One star; fill is 0, 0.5 or 1. Half: a grey star with the left half of a gold one on top.
+function Star({ fill, size }) {
+  return (
+    <View>
+      <Text style={{ fontSize: size, color: fill === 1 ? colors.star : '#555' }}>★</Text>
+      {fill === 0.5 && (
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', overflow: 'hidden' }}>
+          <Text style={{ fontSize: size, color: colors.star }}>★</Text>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const TAP = 34; // width of one tappable star; its left half gives n - 0.5
+
+// Display: <StarRating value={4.3} /> (rounded to half stars)   Input: <StarRating value={n} onChange={setN} /> (0.5 steps)
 export default function StarRating({ value, onChange, size = 13 }) {
   if (onChange) {
     return (
-      <View style={{ flexDirection: 'row', gap: 4 }}>
+      <View style={{ flexDirection: 'row' }}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} onPress={() => onChange(n)} hitSlop={4} accessibilityRole="button" accessibilityLabel={`${n} sao`}
-            accessibilityState={{ selected: n === value }}>
-            <Text style={{ fontSize: 30, color: n <= value ? colors.star : '#555' }}>★</Text>
+          <Pressable key={n} onPress={(e) => onChange(e.nativeEvent.locationX < TAP / 2 ? n - 0.5 : n)} hitSlop={4}
+            accessibilityRole="button" accessibilityLabel={`${n} sao`} accessibilityState={{ selected: n === value }}
+            style={{ width: TAP, alignItems: 'center' }}>
+            <Star fill={n <= value ? 1 : n - 0.5 === value ? 0.5 : 0} size={30} />
           </Pressable>
         ))}
       </View>
@@ -22,13 +39,7 @@ export default function StarRating({ value, onChange, size = 13 }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${value} trên 5 sao`}>
       {stars(parts.full, colors.star)}
-      {parts.half > 0 && (
-        // Half star: a grey star with the left half of a gold one on top.
-        <View>
-          {stars(1, '#555')}
-          <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', overflow: 'hidden' }}>{stars(1, colors.star)}</View>
-        </View>
-      )}
+      {parts.half > 0 && <Star fill={0.5} size={size} />}
       {stars(parts.empty, '#555')}
       <Text style={{ color: colors.muted, fontSize: size }}> {value}</Text>
     </View>

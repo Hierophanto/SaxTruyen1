@@ -107,7 +107,7 @@ CREATE TABLE comments (
 CREATE TABLE ratings (
   user_id INT NOT NULL,
   title_id INT NOT NULL,
-  stars TINYINT NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  stars DECIMAL(2,1) NOT NULL CHECK (stars BETWEEN 0.5 AND 5 AND stars * 2 = FLOOR(stars * 2)), -- 0.5 steps
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id, title_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
