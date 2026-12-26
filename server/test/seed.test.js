@@ -21,6 +21,18 @@ test('seed creates sample data', async () => {
 
 test('seed is repeatable', async () => { await seed(); await seed(); });
 
+test('seed without samples: accounts and tags only, for the real demo', async () => {
+  await seed({ samples: false });
+  try {
+    const n = async (table) => (await query(`SELECT COUNT(*) n FROM ${table}`))[0].n;
+    assert.equal(await n('users'), 2);
+    assert.equal(await n('tags'), 8);
+    for (const table of ['titles', 'chapters', 'comments', 'ratings', 'library']) assert.equal(await n(table), 0, table);
+  } finally {
+    await seed(); // later tests expect the samples
+  }
+});
+
 test('static images served', async () => {
   const r = await fetch(base + '/images/cover-1.png');
   assert.equal(r.status, 200);

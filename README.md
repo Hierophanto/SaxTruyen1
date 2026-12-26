@@ -43,8 +43,8 @@ cd server
 npm install
 cp .env.example .env        # then set DB_PASS
 cp .env.example .env.test   # then set DB_PASS and DB_NAME=saxtruyen_test (tests wipe this DB)
-npm run seed                # creates DB "saxtruyen" + sample data
-npm run import              # optional: adds 15 real manga (MangaDex) + 15 novels (Project Gutenberg), needs internet
+npm run demo                # the demo: accounts + 20 real manga (MangaDex) + 20 novels (Project Gutenberg), needs internet
+# or: npm run seed          # accounts + 6 made-up sample titles (what the tests use), no internet
 npm start                   # http://localhost:3000
 npm test                    # refuses to run unless DB_NAME ends in _test
 ```

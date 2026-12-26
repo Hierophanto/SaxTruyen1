@@ -1,4 +1,4 @@
-// npm run import — adds 15 real MangaDex manga and 15 Project Gutenberg novels as ordinary titles.
+// npm run import — adds 20 real MangaDex manga and 20 Project Gutenberg novels as ordinary titles.
 // Safe to run again: titles already imported (same `source`) are skipped. `npm run seed` wipes them.
 // Manga pages are not stored: chapters hold "mangadex:<uuid>" and are read live through /api/mangadex.
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { pool, query } from './db.js';
 import { mdGet, USER_AGENT } from './mangadex.js';
 import { mapTags, cleanDescription, pickChapters, gutenbergChapters } from './import-helpers.js';
 
-const WANT = 15;
+const WANT = 20;
 const MAX_CANDIDATES = 300;
 const COVER_DIR = path.join(import.meta.dirname, '../public/images/imported');
 
@@ -28,6 +28,11 @@ const NOVELS = [
   [74, 'The Adventures of Tom Sawyer', 'Mark Twain', 'Những trò nghịch ngợm và cuộc phiêu lưu của cậu bé Tom bên dòng sông Mississippi.', ['Phiêu lưu', 'Hài hước']],
   [55, 'The Wonderful Wizard of Oz', 'L. Frank Baum', 'Cô bé Dorothy bị lốc cuốn tới xứ Oz và lên đường tìm gặp phù thủy vĩ đại.', ['Giả tưởng', 'Phiêu lưu']],
   [2852, 'The Hound of the Baskervilles', 'Arthur Conan Doyle', 'Sherlock Holmes điều tra lời nguyền con chó săn ma trên vùng đồng hoang Devon.', ['Kinh dị', 'Phiêu lưu']],
+  [76, 'Adventures of Huckleberry Finn', 'Mark Twain', 'Huck trốn nhà, cùng Jim bỏ trốn khỏi kiếp nô lệ xuôi dòng Mississippi trên một chiếc bè.', ['Phiêu lưu', 'Hài hước']],
+  [2701, 'Moby Dick', 'Herman Melville', 'Thuyền trưởng Ahab cuồng nộ truy đuổi con cá voi trắng khổng lồ đã cướp đi một chân của ông.', ['Phiêu lưu', 'Hành động']],
+  [768, 'Wuthering Heights', 'Emily Brontë', 'Tình yêu dữ dội và hận thù giữa Heathcliff và Catherine trên vùng đồi lộng gió.', ['Tình cảm', 'Kinh dị']],
+  [1400, 'Great Expectations', 'Charles Dickens', 'Cậu bé mồ côi Pip bỗng được một ân nhân bí ẩn giúp trở thành quý ông ở London.', ['Đời thường', 'Tình cảm']],
+  [45, 'Anne of Green Gables', 'L. M. Montgomery', 'Cô bé mồ côi tóc đỏ lắm lời Anne đến sống ở trang trại Green Gables và làm đảo lộn cả làng.', ['Đời thường', 'Hài hước']],
 ];
 
 async function get(url) {
@@ -70,7 +75,7 @@ async function insertTitle(title, tagIds, chapters) {
 }
 
 async function importManga(have, tagId) {
-  // Manga already imported count toward the 15, so running the import again adds nothing.
+  // Manga already imported count toward the 20, so running the import again adds nothing.
   let total = [...have].filter((s) => s.startsWith('mangadex:')).length;
   let added = 0;
   for (let offset = 0; total < WANT && offset < MAX_CANDIDATES; offset += 30) {

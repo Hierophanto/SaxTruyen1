@@ -29,7 +29,8 @@ const titles = [
   { type: 'book', name: 'Mùa Hoa Gạo', author: 'Đỗ Lan', description: 'Mối tình đầu trong sáng nở rộ cùng mùa hoa gạo đỏ.', chapters: 2, tags: ['Tình cảm', 'Đời thường'] },
 ];
 
-export async function seed() {
+// samples: false gives the real demo database: the two accounts and the tags, then `npm run import` adds real titles.
+export async function seed({ samples = true } = {}) {
   const conn = await mysql.createConnection({ ...dbConfig, multipleStatements: true });
   try {
     const db = process.env.DB_NAME;
@@ -41,6 +42,8 @@ export async function seed() {
       ['admin', 'admin@saxtruyen.local', hashPassword('admin123'), 'admin'],
       ['user', 'user@saxtruyen.local', hashPassword('user123'), 'user'],
     ]]);
+    await conn.query('INSERT INTO tags (name) VALUES ?', [TAGS.map((name) => [name])]);
+    if (!samples) return;
 
     for (const [i, t] of titles.entries()) {
       const [res] = await conn.query(
@@ -64,7 +67,6 @@ export async function seed() {
       }
     }
 
-    await conn.query('INSERT INTO tags (name) VALUES ?', [TAGS.map((name) => [name])]);
     await conn.query('INSERT INTO title_tags (title_id, tag_id) VALUES ?', [
       titles.flatMap((t, i) => t.tags.map((name) => [i + 1, TAGS.indexOf(name) + 1])),
     ]);
@@ -92,7 +94,8 @@ export async function seed() {
 }
 
 if (import.meta.main) {
-  await seed();
+  const samples = !process.argv.includes('--no-samples');
+  await seed({ samples });
   await pool.end();
-  console.log(`Seeded database "${process.env.DB_NAME}". Logins: admin/admin123, user/user123`);
+  console.log(`Seeded database "${process.env.DB_NAME}"${samples ? '' : ' (no sample titles)'}. Logins: admin/admin123, user/user123`);
 }

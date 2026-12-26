@@ -24,6 +24,19 @@ test('featured is title 1', async () => {
   assert.equal((await api(base, 'GET', '/api/titles/featured')).body.id, 1);
 });
 
+test('featured falls back to the most viewed title when the configured one is gone', async () => {
+  const saved = process.env.FEATURED_TITLE_ID;
+  process.env.FEATURED_TITLE_ID = '999999';
+  try {
+    const [top] = await query('SELECT id FROM titles ORDER BY views DESC, id LIMIT 1');
+    const r = await api(base, 'GET', '/api/titles/featured');
+    assert.equal(r.status, 200);
+    assert.equal(r.body.id, top.id);
+  } finally {
+    process.env.FEATURED_TITLE_ID = saved;
+  }
+});
+
 test('detail lists chapters without content and counts a view', async () => {
   const a = (await api(base, 'GET', '/api/titles/1')).body;
   const b = (await api(base, 'GET', '/api/titles/1')).body;

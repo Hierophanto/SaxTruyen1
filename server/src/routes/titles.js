@@ -42,7 +42,9 @@ router.get('/titles', async (req, res) => {
 
 // Registered before /titles/:id so "featured" isn't read as an id.
 router.get('/titles/featured', async (req, res) => {
-  const title = await findTitle(parseId(process.env.FEATURED_TITLE_ID));
+  // The configured title, or the most viewed one if that title was deleted (the home popup ad needs one).
+  const title = await findTitle(parseId(process.env.FEATURED_TITLE_ID))
+    ?? await findTitle((await query('SELECT id FROM titles ORDER BY views DESC, id LIMIT 1'))[0]?.id);
   title ? res.json(title) : notFound(res);
 });
 
