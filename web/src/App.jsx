@@ -12,6 +12,7 @@ import History from './pages/History.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import NotFound from './pages/NotFound.jsx';
+import WelcomeAd from './components/WelcomeAd.jsx';
 
 export default function App() {
   const [hash, setHash] = useState(location.hash);
@@ -50,6 +51,7 @@ export default function App() {
     <>
       <Header user={user} setUser={setUser} search={search} setSearch={setSearch} />
       <main className="container">{pages[route.page] ?? <NotFound />}</main>
+      <WelcomeAd />
       <footer className="footer">© {new Date().getFullYear()} SaxTruyen · Đọc truyện tranh và truyện chữ</footer>
     </>
   );
