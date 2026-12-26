@@ -8,6 +8,7 @@ import contactRoutes from './routes/contact.js';
 import adminRoutes from './routes/admin.js';
 import libraryRoutes from './routes/library.js';
 import mangadexRoutes from './routes/mangadex.js';
+import uploadRoutes from './routes/uploads.js';
 
 export function createApp() {
   const app = express();
@@ -25,6 +26,7 @@ export function createApp() {
   app.use('/api', contactRoutes);
   app.use('/api', adminRoutes);
   app.use('/api', libraryRoutes);
+  app.use('/api', uploadRoutes);
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

@@ -24,7 +24,7 @@ test('home with tag filter', () => {
 
 test('admin sections', () => {
   assert.deepEqual(matchRoute('#/admin'), { page: 'admin', section: 'overview' });
-  for (const s of ['titles', 'comments', 'contacts']) assert.deepEqual(matchRoute(`#/admin/${s}`), { page: 'admin', section: s });
+  for (const s of ['titles', 'upload', 'comments', 'contacts']) assert.deepEqual(matchRoute(`#/admin/${s}`), { page: 'admin', section: s });
   assert.equal(matchRoute('#/admin/x').page, 'notfound');
   assert.equal(matchRoute('#/admin/titles/1').page, 'notfound');
 });

@@ -5,3 +5,4 @@ dist/
 .superpowers/
 .vscode/
 server/public/images/imported/
+server/public/images/uploads/

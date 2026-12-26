@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import AdminTitles from './AdminTitles.jsx';
+import AdminUpload from './AdminUpload.jsx';
 
 const date = (s) => new Date(s).toLocaleString('vi-VN');
 
 // One admin section per route (#/admin, #/admin/titles, ...). Access is checked by AdminLayout.
 export default function Admin({ section }) {
   if (section === 'titles') return <AdminTitles />;
+  if (section === 'upload') return <AdminUpload />;
   if (section === 'comments') return <Comments />;
   if (section === 'contacts') return <Contacts />;
   return <Overview />;

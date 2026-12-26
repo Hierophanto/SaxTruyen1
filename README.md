@@ -28,6 +28,7 @@ Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
 - **Admin area** (`#/admin`), with its own layout:
   - overview stats
   - titles with tags, and chapters with a language
+  - "Đăng truyện" (`#/admin/upload`): a new title with its cover, plus chapter 1, from image files on your computer (pages sorted by file name) or pasted text. Files go to `server/public/images/uploads/`, which is not committed.
   - comments
   - contact messages
 
@@ -57,10 +58,10 @@ Sample logins: `admin / admin123` (admin), `user / user123` (user).
 
 ### Real content (`npm run import`)
 
-- **Manga:** the 15 most-followed safe titles on [MangaDex](https://mangadex.org) that still have readable Vietnamese or English chapters. Their chapter lists are stored, but the pages are not. They are read live through the server (`/api/mangadex/...`, full quality or data-saver), so reading them needs internet. The title page credits MangaDex, and chapter names credit the translation group.
-- **Novels:** 15 public-domain classics from [Project Gutenberg](https://www.gutenberg.org), with the full text stored and split into chapters.
+- **Manga:** the 20 most-followed safe titles on [MangaDex](https://mangadex.org) that still have readable Vietnamese or English chapters. Their chapter lists are stored, but the pages are not. They are read live through the server (`/api/mangadex/...`, full quality or data-saver), so reading them needs internet. The title page credits MangaDex, and chapter names credit the translation group.
+- **Novels:** 20 public-domain classics from [Project Gutenberg](https://www.gutenberg.org), with the full text stored and split into chapters.
 - **Covers** are saved under `server/public/images/imported/`, which is not committed.
-- **Running it again** adds nothing. `npm run seed` removes the imported titles, so run the import again afterwards.
+- **Running it again** adds nothing. `npm run seed` and `npm run demo` remove the imported titles; `npm run demo` imports them again.
 - **MangaDex's rules:** credit MangaDex and the groups, and no ads that earn money. The homepage popup only promotes our own titles. Keep the site private rather than publishing other people's translations.
 
 ## Web (dev)

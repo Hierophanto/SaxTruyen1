@@ -4,6 +4,7 @@ import Admin from '../pages/Admin.jsx';
 const SECTIONS = [
   ['overview', '#/admin', 'Tổng quan'],
   ['titles', '#/admin/titles', 'Truyện'],
+  ['upload', '#/admin/upload', 'Đăng truyện'],
   ['comments', '#/admin/comments', 'Bình luận'],
   ['contacts', '#/admin/contacts', 'Liên hệ'],
 ];
