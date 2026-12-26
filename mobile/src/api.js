@@ -1,6 +1,6 @@
 // The laptop running `server/` (npm start), as the phone sees it on the same Wi-Fi.
 // Change this before a demo: run `ipconfig` on the laptop and use the Wi-Fi IPv4 address.
-export const BASE_URL = 'http://192.168.110.178:3000';
+export const BASE_URL = 'http://10.136.177.48:3000';
 
 // JSON in/out; throws Error with .status (0 = can't reach the server) and a readable message.
 // Times out after 10 s: React Native's fetch has no timeout, and a firewall that drops packets would spin ~2 min.
