@@ -22,9 +22,10 @@ Design: `docs/superpowers/specs/2026-12-20-saxtruyen-design.md`
   - genre tags; click one to filter Home
   - a chapter list with a language filter
   - chapters you've read are dimmed (saved to your account, or the browser for guests)
-- **Library** (`#/library`): Đang đọc / Dự định đọc / Đã đọc xong / Bỏ dở, with the last chapter read.
+- **Library** (`#/library`): Đang đọc / Dự định đọc / Đã đọc xong / Bỏ dở, with the last chapter read and "+N chương mới", a link to the next chapter.
 - **Ratings:** each account rates a series from 0.5 to 5 stars in half steps (click the left half of a star for a half) once and can change it. The site shows the average of all accounts in half stars.
-- **Comments** on a series and on each chapter (posting needs login). Search, sorting, and a popup ad.
+- **Comments** on a series and on each chapter (posting needs login). Search, sorting, a "Chia sẻ" button (share sheet on phones, copies the link elsewhere), and a back-to-top button.
+- **Ads** (house ads for our own titles only): a big ad with the most viewed titles when the site opens (once per tab; ✕, Esc or a click outside closes it), and the rubric's popup on Home after 1 minute, which never shows again once closed (cookie).
 - **Admin area** (`#/admin`), with its own layout:
   - overview stats
   - titles with tags, and chapters with a language

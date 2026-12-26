@@ -11,7 +11,11 @@ const notFound = (res) => res.status(404).json({ error: 'Not found' });
 router.get('/library', requireUser, async (req, res) => {
   res.json(await query(
     `SELECT l.title_id, t.name, t.type, t.cover_url, l.status, l.updated_at,
-       c.id AS last_chapter_id, c.number AS last_chapter_number, c.language AS last_chapter_language
+       c.id AS last_chapter_id, c.number AS last_chapter_number, c.language AS last_chapter_language,
+       -- chapters after the last one read, in its language (MangaDex-style "new chapters"); 0 / NULL if nothing read
+       (SELECT COUNT(*) FROM chapters n WHERE n.title_id = l.title_id AND n.language = c.language AND n.number > c.number) AS new_chapters,
+       (SELECT n.id FROM chapters n WHERE n.title_id = l.title_id AND n.language = c.language AND n.number > c.number
+        ORDER BY n.number LIMIT 1) AS next_chapter_id
      FROM library l
      JOIN titles t ON t.id = l.title_id
      LEFT JOIN chapters c ON c.id = (

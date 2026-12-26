@@ -26,6 +26,9 @@ test('seeded library for user', async () => {
   assert.equal(lib[0].last_chapter_id, await chapterId(1, 'vi', 1));
   assert.equal(lib[0].last_chapter_number, 1);
   assert.equal(lib[0].last_chapter_language, 'vi');
+  // Title 1 has Vietnamese chapters 1-3: two came after the one read; the next is chapter 2.
+  assert.equal(lib[0].new_chapters, 2);
+  assert.equal(lib[0].next_chapter_id, await chapterId(1, 'vi', 2));
 });
 
 test('put each status, null removes, bad status 400, unknown title 404', async () => {
@@ -38,6 +41,8 @@ test('put each status, null removes, bad status 400, unknown title 404', async (
   }
   const entry2 = (await library(token)).find((e) => e.title_id === 2);
   assert.equal(entry2.last_chapter_id, null, 'nothing read yet');
+  assert.equal(entry2.new_chapters, 0);
+  assert.equal(entry2.next_chapter_id, null);
   const removed = await api(base, 'PUT', '/api/library/2', { token, body: { status: null } });
   assert.equal(removed.status, 200);
   assert.deepEqual(removed.body, { status: null });

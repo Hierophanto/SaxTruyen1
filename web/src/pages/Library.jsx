@@ -56,6 +56,7 @@ export default function Library({ user }) {
             {item.last_chapter_id
               ? <a className="muted" href={`#/read/${item.last_chapter_id}`}>Đã đọc: Chương {item.last_chapter_number} ({item.last_chapter_language.toUpperCase()})</a>
               : <span className="muted">Chưa đọc chương nào</span>}
+            {item.new_chapters > 0 && <a className="new-chapters" href={`#/read/${item.next_chapter_id}`}>+{item.new_chapters} chương mới</a>}
             <select className="sort" aria-label={`Trạng thái: ${item.name}`} value={item.status} onChange={(e) => change(item, e.target.value)}>
               {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               <option value="">Xoá khỏi thư viện</option>

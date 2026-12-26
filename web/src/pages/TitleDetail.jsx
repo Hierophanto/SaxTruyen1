@@ -14,6 +14,7 @@ const LANG_LABEL = { vi: 'Tiếng Việt', en: 'English' };
 export default function TitleDetail({ id, user }) {
   const [title, setTitle] = useState(null);
   const [comments, setComments] = useState([]);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
   const [tab, setTab] = useState('chapters');
   const [expanded, setExpanded] = useState(false);
@@ -51,6 +52,19 @@ export default function TitleDetail({ id, user }) {
   const source = sourceLink(title.source);
   // Logged in (or still checking): the server's read marks for this account. Guest: the browser's.
   const read = new Set(user === null ? readIds() : title.read_ids);
+
+  // Phones get the system share sheet; elsewhere the link is copied.
+  async function share() {
+    const url = location.href;
+    if (navigator.share) return navigator.share({ title: title.name, url }).catch(() => {});
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      prompt('Sao chép liên kết:', url); // no clipboard access (plain http on another device)
+    }
+  }
 
   async function rate(stars) {
     try {
@@ -110,6 +124,8 @@ export default function TitleDetail({ id, user }) {
                   {Object.entries(STATUS_LABEL).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                 </select>
               ) : user === null && <a className="btn btn-ghost" href="#/login">Thêm vào thư viện</a>}
+              <button className="btn btn-ghost" onClick={share}>Chia sẻ</button>
+              {copied && <span className="muted" role="status">Đã sao chép liên kết</span>}
             </div>
           </div>
         </div>
