@@ -13,7 +13,8 @@ import uploadRoutes from './routes/uploads.js';
 export function createApp() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
-  app.use(express.static(path.join(import.meta.dirname, '../public')));
+  // nosniff: user uploads are served by their extension only, never guessed from the bytes as HTML or script.
+  app.use(express.static(path.join(import.meta.dirname, '../public'), { setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff') }));
   // Built website (web/dist) if present, so one port serves everything in the demo.
   app.use(express.static(path.join(import.meta.dirname, '../../web/dist')));
 

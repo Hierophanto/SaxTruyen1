@@ -40,6 +40,7 @@ test('an uploaded image is saved and served at the returned url', async () => {
     const got = await fetch(base + url);
     assert.equal(got.status, 200);
     assert.equal(got.headers.get('content-type'), 'image/png');
+    assert.equal(got.headers.get('x-content-type-options'), 'nosniff'); // the browser never guesses another type from the bytes
     assert.deepEqual(Buffer.from(await got.arrayBuffer()), bytes);
     const jpg = await (await upload(token, 'image/jpeg', bytes)).json();
     assert.match(jpg.url, /\.jpg$/);
